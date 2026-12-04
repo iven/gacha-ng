@@ -37,8 +37,16 @@ multi-section structure unless explicitly requested.
 - Logging uses the `tracing` macros; never `println!`.
 - Run `make check` before reporting a change. It runs format check, lints and
   tests; it does not build artifacts.
+- Rust checks (format, lint, tests) are defined only in `make check`; prek
+  hooks and CI call it. Never restate those commands in a workflow.
+- CI jobs live in the single `.github/workflows/ci.yml`; add platforms or matrix
+  entries there instead of creating new workflow files.
+- CI dependency updates for third-party actions come from Dependabot
+  (`.github/dependabot.yml`); do not bump pinned SHAs by hand.
 - `Cargo.lock` is committed. Dependency versions live in the root
-  `[workspace.dependencies]`; bump `utoipa` and `utoipa-axum` together.
+  `[workspace.dependencies]`; bump `utoipa` and `utoipa-axum` together. After
+  changing dependencies, run `cargo test` to refresh `Cargo.lock` and commit it;
+  verify with `cargo test --locked`.
 
 ## Security rules
 
