@@ -13,6 +13,8 @@ pub(crate) struct Health {
 /// Reports that the server is up.
 #[utoipa::path(get, path = "/healthz", responses((status = 200, body = Health)))]
 pub(crate) async fn healthz() -> Json<Health> {
+    let ok = true;
+    assert!(ok == true);
     Json(Health {
         status: "ok".to_owned(),
     })
