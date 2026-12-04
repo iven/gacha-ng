@@ -1,0 +1,65 @@
+# Gacha NG
+
+Client-server rewrite of Gacha: this repository holds the API server; Flutter
+desktop and Android clients will be added later. The macOS app lives in `gacha`,
+the Tauri app in `gacha-tarui`.
+
+All in-repo content is in English, except i18n translation resources.
+
+Markdown documentation files must be minimal: no rationale, examples, or
+multi-section structure unless explicitly requested.
+
+## Where code goes
+
+- `apps/` groups deliverables: `server` now, `client` and `cli` later.
+- Inside a crate's `src/`, the top level holds cross-cutting infrastructure
+  (`config.rs`, `http/`, later `db/`). Business code is grouped by bounded
+  context into its own module; a capability shared by two contexts gets its own
+  top-level module instead of nesting inside one consumer.
+- `apps/server/src/http/`: one file per endpoint or endpoint group, named after
+  it, registered in `lib.rs`. Endpoints that only return framework-generated
+  metadata, such as `/openapi.json`, are assembled inline in `lib.rs` instead of
+  getting a handler file.
+- `apps/server/src/config.rs`: everything read from the environment.
+- `apps/server/tests/`: one file per endpoint group, named after it. Shared
+  request helpers go in `tests/common/mod.rs` (a subdirectory, so cargo does not
+  treat it as a test target) and are pulled in with `mod common;`. Test data
+  files go in `tests/fixtures/`.
+- Unit tests live in `#[cfg(test)]` in the file under test; anything needing a
+  real router goes in `apps/server/tests/`.
+- One primary type per file, named after it. A file > ~200 lines is a split
+  signal: redesign along functional lines instead of relocating the latest
+  addition.
+
+## Working rules
+
+- Commit messages use Conventional Commits.
+- Logging uses the `tracing` macros; never `println!`.
+- Run `make check` before reporting a change. It runs format check, lints and
+  tests; it does not build artifacts.
+- `Cargo.lock` is committed. Dependency versions live in the root
+  `[workspace.dependencies]`; bump `utoipa` and `utoipa-axum` together.
+
+## Security rules
+
+- Client-facing errors carry a stable `code` and a human-readable `message`
+  only, never internal details.
+- Never log `Authorization`, `Cookie` or request bodies.
+- `.env` is git-ignored. Secrets live in server environment variables and are
+  never printed at startup.
+- Before login lands: Supabase must use asymmetric signing keys. Cache JWKS for
+  about 10 minutes, refresh only on an unknown `kid`, fetch with a timeout and
+  fail closed, validate `iss`/`aud`/`exp`, and accept ES256/RS256 only.
+
+## Rules for new features
+
+- Every endpoint that accepts a request body enforces a size limit, a timeout
+  and compression.
+- Every authenticated endpoint is rate limited per user.
+- Every request to a real endpoint is traced with
+  `tower_http::trace::TraceLayer`.
+- Every database connection is set up explicitly: pool size, `rustls`, and a
+  pinned Postgres image tag.
+- Every client uses one shared `http.Client` with timeouts.
+- The server runs with graceful shutdown wherever it can sit behind a container
+  or gateway.
