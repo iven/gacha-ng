@@ -15,6 +15,18 @@ use tracing::error;
 pub(crate) enum AppError {
     NotFound,
     MethodNotAllowed,
+    /// The request body is not valid JSON.
+    BadRequest,
+    /// The request body exceeds the accepted size.
+    PayloadTooLarge,
+    /// The request body is not declared as JSON.
+    UnsupportedMediaType,
+    /// The request conflicts with the current state.
+    Conflict,
+    /// The request is understood but its fields are invalid.
+    UnprocessableEntity,
+    /// The request took longer than the server allows.
+    RequestTimeout,
     DatabaseUnavailable,
     /// The request carried no Bearer credentials.
     Unauthorized,
@@ -51,6 +63,37 @@ impl IntoResponse for AppError {
                 StatusCode::METHOD_NOT_ALLOWED,
                 "method_not_allowed",
                 "method not allowed",
+                None,
+            ),
+            Self::BadRequest => (
+                StatusCode::BAD_REQUEST,
+                "bad_request",
+                "invalid request body",
+                None,
+            ),
+            Self::PayloadTooLarge => (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "payload_too_large",
+                "payload too large",
+                None,
+            ),
+            Self::UnsupportedMediaType => (
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                "unsupported_media_type",
+                "unsupported media type",
+                None,
+            ),
+            Self::Conflict => (StatusCode::CONFLICT, "conflict", "conflict", None),
+            Self::UnprocessableEntity => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "unprocessable_entity",
+                "unprocessable entity",
+                None,
+            ),
+            Self::RequestTimeout => (
+                StatusCode::REQUEST_TIMEOUT,
+                "request_timeout",
+                "request timed out",
                 None,
             ),
             Self::DatabaseUnavailable => (

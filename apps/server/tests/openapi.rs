@@ -9,8 +9,17 @@ async fn documents_public_and_authenticated_routes() {
     assert_eq!(status, StatusCode::OK);
 
     let paths = body["paths"].as_object().unwrap();
-    assert_eq!(paths.len(), 2);
-    assert!(paths.contains_key("/healthz"));
+    assert_eq!(paths.len(), 6);
+    for path in [
+        "/healthz",
+        "/me",
+        "/cards",
+        "/cards/{id}",
+        "/categories",
+        "/categories/{name}",
+    ] {
+        assert!(paths.contains_key(path), "{path}");
+    }
 
     let me = &paths["/me"]["get"];
     assert_eq!(me["security"], json!([{ "bearer_auth": [] }]));
@@ -18,8 +27,17 @@ async fn documents_public_and_authenticated_routes() {
     assert!(me["responses"]["401"].is_object());
     assert!(me["responses"]["503"].is_object());
 
+    let parameters = paths["/cards"]["get"]["parameters"].as_array().unwrap();
+    let limit = parameters
+        .iter()
+        .find(|parameter| parameter["name"] == "limit")
+        .expect("limit is documented");
+    assert_eq!(limit["schema"]["type"], "integer");
+
     let scheme = &body["components"]["securitySchemes"]["bearer_auth"];
     assert_eq!(scheme["type"], "http");
     assert_eq!(scheme["scheme"], "bearer");
     assert!(body["components"]["schemas"]["MeResponse"].is_object());
+    assert!(body["components"]["schemas"]["CardView"].is_object());
+    assert!(body["components"]["schemas"]["CardPage"].is_object());
 }
