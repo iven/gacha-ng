@@ -1,4 +1,4 @@
-.PHONY: check fmt lint test
+.PHONY: check fmt lint test image
 
 check: fmt lint test
 
@@ -10,3 +10,6 @@ lint:
 
 test:
 	cargo test --workspace
+
+image:
+	docker build -t gacha-server:local .

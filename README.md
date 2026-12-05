@@ -14,7 +14,8 @@ and Android clients to come. The macOS app is `gacha`, the Tauri app is
 ```
 make check                 # rustfmt --check, clippy, tests
 cargo run -p gacha-server  # start the API server
+make image                 # build the Docker image locally
 ```
 
-The server listens on `127.0.0.1:8080` unless `GACHA_BIND_ADDR` is set, and
-serves `GET /healthz` and `GET /openapi.json`.
+The server listens on `127.0.0.1:8080` unless `PORT` is set, in which case it
+listens on `0.0.0.0:$PORT`; it serves `GET /healthz` and `GET /openapi.json`.
