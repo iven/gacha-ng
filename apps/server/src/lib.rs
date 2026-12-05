@@ -6,6 +6,7 @@ pub mod config;
 mod db;
 mod error;
 mod http;
+mod rate_limit;
 
 use std::error::Error;
 use std::io::IsTerminal;
@@ -31,6 +32,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use crate::cards::Cards;
 use crate::config::Config;
 use crate::error::AppError;
+use crate::rate_limit::RateLimit;
 pub use auth::JwtVerifier;
 pub use db::{DbError, connect_options};
 
@@ -68,12 +70,19 @@ pub struct AppState {
     db: PgPool,
     auth: JwtVerifier,
     cards: Cards,
+    rate_limit: RateLimit,
 }
 
 impl AppState {
     pub fn new(db: PgPool, auth: JwtVerifier) -> Self {
         let cards = Cards::new(db.clone());
-        Self { db, auth, cards }
+        let rate_limit = RateLimit::new(db.clone());
+        Self {
+            db,
+            auth,
+            cards,
+            rate_limit,
+        }
     }
 
     /// Connects the database described by `config`, probes it once, and builds
@@ -93,6 +102,10 @@ impl AppState {
 
     pub(crate) fn cards(&self) -> &Cards {
         &self.cards
+    }
+
+    pub(crate) fn rate_limit(&self) -> &RateLimit {
+        &self.rate_limit
     }
 }
 

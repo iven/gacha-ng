@@ -12,7 +12,7 @@ use utoipa::ToSchema;
 use crate::AppState;
 use crate::cards::CategoryName;
 use crate::error::AppError;
-use crate::http::extract::{AuthUser, JsonBody, PathParam};
+use crate::http::extract::{AuthUser, JsonBody, PathParam, RateLimited};
 
 /// Body of `POST /categories` and `PATCH /categories/{name}`.
 #[derive(Deserialize, ToSchema)]
@@ -45,6 +45,7 @@ pub(crate) async fn list_categories(
     request_body = CategoryBody,
     responses(
         (status = 201, body = String),
+        (status = 429, description = "Too many write requests"),
         (status = 400, description = "Malformed JSON"),
         (status = 401, description = "Missing or invalid access token"),
         (status = 409, description = "Category already exists"),
@@ -56,7 +57,7 @@ pub(crate) async fn list_categories(
 )]
 pub(crate) async fn create_category(
     State(state): State<AppState>,
-    auth: AuthUser,
+    RateLimited(auth): RateLimited,
     JsonBody(body): JsonBody<CategoryBody>,
 ) -> Result<impl IntoResponse, AppError> {
     let name = CategoryName::parse(&body.name)?;
@@ -76,6 +77,7 @@ pub(crate) async fn create_category(
     request_body = CategoryBody,
     responses(
         (status = 200, body = String),
+        (status = 429, description = "Too many write requests"),
         (status = 400, description = "Malformed JSON"),
         (status = 401, description = "Missing or invalid access token"),
         (status = 404, description = "Category not found"),
@@ -88,7 +90,7 @@ pub(crate) async fn create_category(
 )]
 pub(crate) async fn rename_category(
     State(state): State<AppState>,
-    auth: AuthUser,
+    RateLimited(auth): RateLimited,
     PathParam(name): PathParam<String>,
     JsonBody(body): JsonBody<CategoryBody>,
 ) -> Result<Json<String>, AppError> {
@@ -108,6 +110,7 @@ pub(crate) async fn rename_category(
     params(("name" = String, Path, description = "Category name")),
     responses(
         (status = 204, description = "Category and its cards deleted"),
+        (status = 429, description = "Too many write requests"),
         (status = 401, description = "Missing or invalid access token"),
         (status = 404, description = "Category not found"),
         (status = 409, description = "The default category cannot be deleted"),
@@ -117,7 +120,7 @@ pub(crate) async fn rename_category(
 )]
 pub(crate) async fn delete_category(
     State(state): State<AppState>,
-    auth: AuthUser,
+    RateLimited(auth): RateLimited,
     PathParam(name): PathParam<String>,
 ) -> Result<StatusCode, AppError> {
     let name = CategoryName::parse(&name)?;

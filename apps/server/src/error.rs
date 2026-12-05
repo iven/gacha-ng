@@ -4,7 +4,10 @@ use std::error::Error;
 
 use axum::{
     Json,
-    http::{HeaderValue, StatusCode, header::WWW_AUTHENTICATE},
+    http::{
+        HeaderValue, StatusCode,
+        header::{RETRY_AFTER, WWW_AUTHENTICATE},
+    },
     response::{IntoResponse, Response},
 };
 use serde::Serialize;
@@ -27,6 +30,9 @@ pub(crate) enum AppError {
     UnprocessableEntity,
     /// The request took longer than the server allows.
     RequestTimeout,
+    /// The user sent too many write requests; the value is the retry delay in
+    /// seconds.
+    RateLimited(u64),
     DatabaseUnavailable,
     /// The request carried no Bearer credentials.
     Unauthorized,
@@ -57,7 +63,7 @@ struct ErrorBody {
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        let (status, code, message, challenge) = match self {
+        let (status, code, message, challenge) = match &self {
             Self::NotFound => (StatusCode::NOT_FOUND, "not_found", "not found", None),
             Self::MethodNotAllowed => (
                 StatusCode::METHOD_NOT_ALLOWED,
@@ -120,6 +126,12 @@ impl IntoResponse for AppError {
                 "authentication unavailable",
                 None,
             ),
+            Self::RateLimited(_) => (
+                StatusCode::TOO_MANY_REQUESTS,
+                "rate_limited",
+                "too many requests",
+                None,
+            ),
             Self::Internal(source) => {
                 error!(error = ?source, "unhandled error");
                 (
@@ -136,6 +148,13 @@ impl IntoResponse for AppError {
             response
                 .headers_mut()
                 .insert(WWW_AUTHENTICATE, HeaderValue::from_static(challenge));
+        }
+        if let Self::RateLimited(retry_after) = &self {
+            response.headers_mut().insert(
+                RETRY_AFTER,
+                HeaderValue::from_str(&retry_after.to_string())
+                    .expect("a decimal number is a valid header value"),
+            );
         }
         response
     }
@@ -176,6 +195,19 @@ mod tests {
         assert_eq!(
             json,
             serde_json::json!({"code": "method_not_allowed", "message": "method not allowed"})
+        );
+    }
+
+    #[tokio::test]
+    async fn rate_limited_contract() {
+        let response = AppError::RateLimited(42).into_response();
+        assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(response.headers()[RETRY_AFTER], "42");
+        let raw = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({"code": "rate_limited", "message": "too many requests"})
         );
     }
 

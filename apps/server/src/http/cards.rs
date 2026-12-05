@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::AppState;
 use crate::cards::{CardPage, CardView, CardsError, CategoryName, ListCards};
 use crate::error::AppError;
-use crate::http::extract::{AuthUser, JsonBody, PathParam, QueryArgs};
+use crate::http::extract::{AuthUser, JsonBody, PathParam, QueryArgs, RateLimited};
 
 /// Query parameters of `GET /cards`.
 ///
@@ -108,6 +108,7 @@ pub(crate) async fn get_card(
     request_body = CreateCard,
     responses(
         (status = 201, body = CardView),
+        (status = 429, description = "Too many write requests"),
         (status = 400, description = "Malformed JSON"),
         (status = 401, description = "Missing or invalid access token"),
         (status = 404, description = "Category not found"),
@@ -119,7 +120,7 @@ pub(crate) async fn get_card(
 )]
 pub(crate) async fn create_card(
     State(state): State<AppState>,
-    auth: AuthUser,
+    RateLimited(auth): RateLimited,
     JsonBody(body): JsonBody<CreateCard>,
 ) -> Result<impl IntoResponse, AppError> {
     let category = body
@@ -143,6 +144,7 @@ pub(crate) async fn create_card(
     request_body = UpdateCard,
     responses(
         (status = 200, body = CardView),
+        (status = 429, description = "Too many write requests"),
         (status = 400, description = "Malformed JSON"),
         (status = 401, description = "Missing or invalid access token"),
         (status = 404, description = "Card or category not found"),
@@ -154,7 +156,7 @@ pub(crate) async fn create_card(
 )]
 pub(crate) async fn update_card(
     State(state): State<AppState>,
-    auth: AuthUser,
+    RateLimited(auth): RateLimited,
     PathParam(id): PathParam<Uuid>,
     JsonBody(body): JsonBody<UpdateCard>,
 ) -> Result<Json<CardView>, AppError> {
@@ -181,6 +183,7 @@ pub(crate) async fn update_card(
     params(("id" = String, Path, description = "Card id")),
     responses(
         (status = 204, description = "Card deleted"),
+        (status = 429, description = "Too many write requests"),
         (status = 401, description = "Missing or invalid access token"),
         (status = 404, description = "Card not found"),
         (status = 422, description = "Malformed card id"),
@@ -189,7 +192,7 @@ pub(crate) async fn update_card(
 )]
 pub(crate) async fn delete_card(
     State(state): State<AppState>,
-    auth: AuthUser,
+    RateLimited(auth): RateLimited,
     PathParam(id): PathParam<Uuid>,
 ) -> Result<StatusCode, AppError> {
     state.cards().delete(auth.user_id, id).await?;

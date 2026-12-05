@@ -74,6 +74,32 @@ where
     }
 }
 
+/// The authenticated user of a write request that passed the rate limit.
+///
+/// Extracting it runs authentication first and counts the request against the
+/// user's write limit, so a handler never parses a body for a request that is
+/// already over the limit.
+pub(crate) struct RateLimited(pub(crate) AuthUser);
+
+impl FromRequestParts<AppState> for RateLimited {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let auth = AuthUser::from_request_parts(parts, state).await?;
+        match state.rate_limit().check(auth.user_id).await {
+            Ok(None) => Ok(Self(auth)),
+            Ok(Some(retry_after)) => Err(AppError::RateLimited(retry_after)),
+            Err(error) => {
+                tracing::error!(error = ?error, "rate limit check failed");
+                Err(AppError::DatabaseUnavailable)
+            }
+        }
+    }
+}
+
 /// A path parameter whose parse failures use the server's error contract.
 pub(crate) struct PathParam<T>(pub(crate) T);
 
