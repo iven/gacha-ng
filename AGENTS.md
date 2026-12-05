@@ -28,10 +28,11 @@ multi-section structure unless explicitly requested.
   file, or a directory once it grows); `db.rs` only builds pools and
   transactions.
 - `apps/server/src/config/`: everything read from the environment.
-- `apps/server/tests/`: one file per endpoint group, named after it. Shared
-  request helpers go in `tests/common/mod.rs` (a subdirectory, so cargo does not
-  treat it as a test target) and are pulled in with `mod common;`. Test data
-  files go in `tests/fixtures/`.
+- `apps/server/tests/`: one file per endpoint group, named after it;
+  cross-cutting suites such as OpenAPI and rate limiting get their own file.
+  Shared request helpers go in `tests/common/mod.rs` (a subdirectory, so cargo
+  does not treat it as a test target) and are pulled in with `mod common;`.
+  Test data files go in `tests/fixtures/`.
 - Unit tests live in `#[cfg(test)]` in the file under test; anything needing a
   real router goes in `apps/server/tests/`.
 - One primary type per file, named after it. A file > ~200 lines is a split
@@ -57,8 +58,13 @@ multi-section structure unless explicitly requested.
   `apps/server/certs/README.md` for its source, fingerprint and expiry.
 - Rust checks without a database are defined only in `make check`; prek hooks
   and CI call it. Never restate those commands in a workflow.
+- Write endpoints consume the rate limit through `RateLimited` in
+  `http/extract.rs`; reads and `GET /me` are not limited. The fixed one-minute
+  window lives in `rate_limits`, and an over-limit request gets `429` with
+  `Retry-After`.
 - Database checks are defined only in `make check-db`, which runs clippy and
-  tests with the `db-tests` feature against `DATABASE_URL`. That feature is
+  tests with the `db-tests` feature against `TEST_DATABASE_URL` (local Postgres
+  by default). That feature is
   declared in `apps/server/Cargo.toml` and enabled only by `make check-db`; never pass
   `--all-features` to `make check`. CI runs both entry points as separate jobs.
 - CI jobs live in the single `.github/workflows/ci.yml`; add platforms or matrix
@@ -87,8 +93,6 @@ multi-section structure unless explicitly requested.
 
 - Every endpoint that accepts a request body enforces a size limit, a timeout
   and compression.
-- When the first write business route lands, rate limit it per user with shared
-  storage. `GET /me` is not rate limited.
 - `/readyz` uses the same 2 second timeout as the pool `acquire_timeout`.
 - Alert on the `warn` logged when the JWKS fetch fails; whether `/readyz` also
   covers authentication is decided when observability lands.

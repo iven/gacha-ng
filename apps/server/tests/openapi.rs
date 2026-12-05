@@ -34,6 +34,15 @@ async fn documents_public_and_authenticated_routes() {
         .expect("limit is documented");
     assert_eq!(limit["schema"]["type"], "integer");
 
+    // Write endpoints document the rate limit; reads do not have one.
+    assert!(paths["/cards"]["post"]["responses"]["429"].is_object());
+    assert!(paths["/cards/{id}"]["patch"]["responses"]["429"].is_object());
+    assert!(paths["/cards/{id}"]["delete"]["responses"]["429"].is_object());
+    assert!(paths["/categories"]["post"]["responses"]["429"].is_object());
+    assert!(paths["/categories/{name}"]["patch"]["responses"]["429"].is_object());
+    assert!(paths["/categories/{name}"]["delete"]["responses"]["429"].is_object());
+    assert!(paths["/cards"]["get"]["responses"]["429"].is_null());
+
     let scheme = &body["components"]["securitySchemes"]["bearer_auth"];
     assert_eq!(scheme["type"], "http");
     assert_eq!(scheme["scheme"], "bearer");
