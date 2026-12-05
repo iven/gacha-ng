@@ -13,10 +13,11 @@ async fn main() {
 }
 
 /// Runs the server until it is asked to stop.
-async fn run() -> Result<(), Box<dyn std::error::Error>> {
+async fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let config = Config::from_env()?;
     let state = AppState::connect(&config).await?;
     tracing::info!("database ready");
+    tracing::info!(project_url = config.supabase_url(), "auth ready");
     let listener = tokio::net::TcpListener::bind(config.bind_addr).await?;
     tracing::info!(addr = %config.bind_addr, "listening");
     axum::serve(listener, app(state))
