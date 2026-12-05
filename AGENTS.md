@@ -13,9 +13,9 @@ multi-section structure unless explicitly requested.
 
 - `apps/` groups deliverables: `server` now, `client` and `cli` later.
 - Inside a crate's `src/`, the top level holds cross-cutting infrastructure
-  (`config.rs`, `http/`, later `db/`). Business code is grouped by bounded
-  context into its own module; a capability shared by two contexts gets its own
-  top-level module instead of nesting inside one consumer.
+  (`config.rs`, `error.rs`, `http/`, later `db/`). Business code is grouped by
+  bounded context into its own module; a capability shared by two contexts gets
+  its own top-level module instead of nesting inside one consumer.
 - `apps/server/src/http/`: one file per endpoint or endpoint group, named after
   it, registered in `lib.rs`. Endpoints that only return framework-generated
   metadata, such as `/openapi.json`, are assembled inline in `lib.rs` instead of
@@ -37,6 +37,10 @@ multi-section structure unless explicitly requested.
 - Logging uses the `tracing` macros; never `println!`.
 - Run `make check` before reporting a change. It runs format check, lints and
   tests; it does not build artifacts.
+- The server binds `0.0.0.0:$PORT` when `PORT` is set, and `127.0.0.1:8080`
+  otherwise. Production must set `PORT`: Vercel's container runtime defaults to
+  port 80, which the distroless non-root user cannot bind. Deployment uses the
+  root `Dockerfile` only.
 - Rust checks (format, lint, tests) are defined only in `make check`; prek
   hooks and CI call it. Never restate those commands in a workflow.
 - CI jobs live in the single `.github/workflows/ci.yml`; add platforms or matrix

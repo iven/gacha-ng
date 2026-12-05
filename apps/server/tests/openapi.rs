@@ -1,10 +1,10 @@
 mod common;
 
-use axum::http::StatusCode;
+use axum::http::{Method, StatusCode};
 
 #[tokio::test]
 async fn documents_healthz_only() {
-    let (status, body) = common::get_json("/openapi.json").await;
+    let (status, _, body) = common::request_json(Method::GET, "/openapi.json").await;
     assert_eq!(status, StatusCode::OK);
 
     let paths = body["paths"].as_object().unwrap();
