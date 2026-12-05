@@ -1,12 +1,10 @@
 //! The authenticated user's profile.
 
 use axum::Json;
-use axum::http::header::CACHE_CONTROL;
-use axum::response::IntoResponse;
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::http::auth::AuthUser;
+use crate::http::extract::AuthUser;
 
 /// The authenticated user.
 #[derive(Serialize, ToSchema)]
@@ -26,11 +24,8 @@ pub(crate) struct MeResponse {
         (status = 503, description = "Signing keys could not be fetched"),
     )
 )]
-pub(crate) async fn me(auth: AuthUser) -> impl IntoResponse {
-    (
-        [(CACHE_CONTROL, "no-store")],
-        Json(MeResponse {
-            user_id: auth.user_id,
-        }),
-    )
+pub(crate) async fn me(auth: AuthUser) -> Json<MeResponse> {
+    Json(MeResponse {
+        user_id: auth.user_id.to_string(),
+    })
 }

@@ -22,7 +22,11 @@ multi-section structure unless explicitly requested.
   it, registered in `lib.rs`. Endpoints that only return framework-generated
   metadata, such as `/openapi.json`, are assembled inline in `lib.rs` instead of
   getting a handler file. Shared axum glue that is not an endpoint, such as the
-  extractor in `http/auth.rs`, lives beside the endpoint files.
+  authenticated-user and JSON-body extractors in `http/extract.rs`, lives beside
+  the endpoint files.
+- Business SQL lives in the bounded context's `repository` module (a single
+  file, or a directory once it grows); `db.rs` only builds pools and
+  transactions.
 - `apps/server/src/config/`: everything read from the environment.
 - `apps/server/tests/`: one file per endpoint group, named after it. Shared
   request helpers go in `tests/common/mod.rs` (a subdirectory, so cargo does not
@@ -51,8 +55,12 @@ multi-section structure unless explicitly requested.
   startup, and the `migrate` binary is not part of the image.
 - `apps/server/certs/prod-ca-2021.crt` is embedded at compile time; see
   `apps/server/certs/README.md` for its source, fingerprint and expiry.
-- Rust checks (format, lint, tests) are defined only in `make check`; prek
-  hooks and CI call it. Never restate those commands in a workflow.
+- Rust checks without a database are defined only in `make check`; prek hooks
+  and CI call it. Never restate those commands in a workflow.
+- Database checks are defined only in `make check-db`, which runs clippy and
+  tests with the `db-tests` feature against `DATABASE_URL`. That feature is
+  declared in `apps/server/Cargo.toml` and enabled only by `make check-db`; never pass
+  `--all-features` to `make check`. CI runs both entry points as separate jobs.
 - CI jobs live in the single `.github/workflows/ci.yml`; add platforms or matrix
   entries there instead of creating new workflow files.
 - CI dependency updates for third-party actions come from Dependabot
@@ -81,8 +89,7 @@ multi-section structure unless explicitly requested.
   and compression.
 - When the first write business route lands, rate limit it per user with shared
   storage. `GET /me` is not rate limited.
-- When the first business route lands, align the `/readyz` timeout with the
-  pool `acquire_timeout`.
+- `/readyz` uses the same 2 second timeout as the pool `acquire_timeout`.
 - Alert on the `warn` logged when the JWKS fetch fails; whether `/readyz` also
   covers authentication is decided when observability lands.
 - Every request to a real endpoint is traced with

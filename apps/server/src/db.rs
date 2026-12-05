@@ -6,11 +6,16 @@ use std::str::FromStr;
 use std::time::Duration;
 
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions, PgSslMode};
+use sqlx::{Postgres, Transaction};
 
 /// Supabase root CA, added to the rustls trust store so `VerifyFull` can
 /// validate the pooler. Public roots stay trusted as well.
 const ROOT_CERT: &[u8] = include_bytes!("../certs/prod-ca-2021.crt");
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+const POOL_MAX_CONNECTIONS: u32 = 5;
+const POOL_ACQUIRE_TIMEOUT: Duration = Duration::from_secs(2);
+const POOL_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
+const POOL_MAX_LIFETIME: Duration = Duration::from_secs(240);
 
 /// Builds connection options with TLS verification and no statement cache.
 ///
@@ -27,12 +32,16 @@ pub fn connect_options(url: &str) -> Result<PgConnectOptions, DbError> {
         })
 }
 
-/// Connects a single-connection pool and probes it once.
+/// Connects the shared pool and probes it once.
 pub async fn connect(url: &str) -> Result<PgPool, DbError> {
     let options = connect_options(url)?;
     let pool = PgPoolOptions::new()
-        .max_connections(1)
-        .acquire_timeout(CONNECT_TIMEOUT)
+        .max_connections(POOL_MAX_CONNECTIONS)
+        .min_connections(0)
+        .acquire_timeout(POOL_ACQUIRE_TIMEOUT)
+        .idle_timeout(POOL_IDLE_TIMEOUT)
+        .max_lifetime(POOL_MAX_LIFETIME)
+        .test_before_acquire(false)
         .connect_with(options)
         .await
         .map_err(DbError::Connect)?;
@@ -43,6 +52,18 @@ pub async fn connect(url: &str) -> Result<PgPool, DbError> {
         .map_err(DbError::Probe)?;
 
     Ok(pool)
+}
+
+/// Starts a transaction bounded by the statement and idle timeouts.
+pub async fn begin(pool: &PgPool) -> Result<Transaction<'_, Postgres>, sqlx::Error> {
+    let mut transaction = pool.begin().await?;
+    sqlx::query("set local statement_timeout = '5s'")
+        .execute(&mut *transaction)
+        .await?;
+    sqlx::query("set local idle_in_transaction_session_timeout = '10s'")
+        .execute(&mut *transaction)
+        .await?;
+    Ok(transaction)
 }
 
 /// Database setup failure.
