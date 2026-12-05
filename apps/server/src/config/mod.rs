@@ -33,6 +33,7 @@ pub enum ConfigError {
     Empty(&'static str),
     InvalidPort(ParseIntError),
     ZeroPort,
+    InvalidUrl(&'static str),
 }
 
 impl fmt::Display for ConfigError {
@@ -43,6 +44,10 @@ impl fmt::Display for ConfigError {
             Self::Empty(name) => write!(f, "{name} must not be empty"),
             Self::InvalidPort(err) => write!(f, "invalid {PORT_ENV}: {err}"),
             Self::ZeroPort => write!(f, "{PORT_ENV} must be between 1 and 65535"),
+            Self::InvalidUrl(name) => write!(
+                f,
+                "{name} must be an https origin without a path, query or credentials"
+            ),
         }
     }
 }
@@ -51,7 +56,11 @@ impl Error for ConfigError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::InvalidPort(err) => Some(err),
-            Self::NotUnicode(_) | Self::Missing(_) | Self::Empty(_) | Self::ZeroPort => None,
+            Self::NotUnicode(_)
+            | Self::Missing(_)
+            | Self::Empty(_)
+            | Self::ZeroPort
+            | Self::InvalidUrl(_) => None,
         }
     }
 }

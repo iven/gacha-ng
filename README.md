@@ -12,15 +12,15 @@ and Android clients to come. The macOS app is `gacha`, the Tauri app is
 ## Commands
 
 ```
-make check                              # rustfmt --check, clippy, tests
-cargo run -p gacha-server               # start the API server
-cargo run -p gacha-server --bin migrate # apply migrations
-make image                              # build the Docker image locally
+make check                                   # rustfmt --check, clippy, tests
+cargo run -p gacha-server --bin gacha-server # start the API server
+cargo run -p gacha-server --bin migrate      # apply migrations
+make image                                   # build the Docker image locally
 ```
 
 The server listens on `127.0.0.1:8080` unless `PORT` is set, in which case it
-listens on `0.0.0.0:$PORT`; it serves `GET /healthz`, `GET /readyz` and
-`GET /openapi.json`.
+listens on `0.0.0.0:$PORT`; it serves `GET /healthz`, `GET /readyz`,
+`GET /openapi.json` and the authenticated `GET /me`.
 
 ## Environment
 
@@ -31,6 +31,25 @@ variables.
   pooler (port 6543).
 - `MIGRATE_DATABASE_URL`: migration connection, Supabase session pooler (port
   5432). Only needed when running the `migrate` binary.
+- `SUPABASE_URL` (required): project URL, for example
+  `https://project.supabase.co`. Access tokens are verified against the
+  project's JWKS at `{SUPABASE_URL}/auth/v1/.well-known/jwks.json`, which is
+  fetched on demand and cached; tokens must be issued by this project.
 
-Tests and `make check` do not need a database; the server itself requires
-`DATABASE_URL` to start.
+Tests and `make check` need neither a database nor network access; the server
+itself requires `DATABASE_URL` and `SUPABASE_URL` to start.
+
+## Authenticated requests
+
+`GET /me` requires a Supabase Auth access token and returns the user it belongs
+to:
+
+```
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://127.0.0.1:8080/me
+{"user_id":"6f9c1c1e-..."}
+```
+
+Requests without Bearer credentials get `401` with `WWW-Authenticate: Bearer`;
+an invalid token gets `401` with `WWW-Authenticate: Bearer
+error="invalid_token"`. While the signing keys cannot be fetched, authenticated
+routes answer `503`.

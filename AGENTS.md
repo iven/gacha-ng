@@ -13,13 +13,16 @@ multi-section structure unless explicitly requested.
 
 - `apps/` groups deliverables: `server` now, `client` and `cli` later.
 - Inside a crate's `src/`, the top level holds cross-cutting infrastructure
-  (`config/`, `db.rs`, `error.rs`, `http/`). Business code is grouped by
-  bounded context into its own module; a capability shared by two contexts gets
-  its own top-level module instead of nesting inside one consumer.
+  (`auth/`, `config/`, `db.rs`, `error.rs`, `http/`). Business code is grouped
+  by bounded context into its own module; a capability shared by two contexts
+  gets its own top-level module instead of nesting inside one consumer.
+  `http/` may depend on `auth/`; `auth/` depends on neither `http/` nor
+  `config/`.
 - `apps/server/src/http/`: one file per endpoint or endpoint group, named after
   it, registered in `lib.rs`. Endpoints that only return framework-generated
   metadata, such as `/openapi.json`, are assembled inline in `lib.rs` instead of
-  getting a handler file.
+  getting a handler file. Shared axum glue that is not an endpoint, such as the
+  extractor in `http/auth.rs`, lives beside the endpoint files.
 - `apps/server/src/config/`: everything read from the environment.
 - `apps/server/tests/`: one file per endpoint group, named after it. Shared
   request helpers go in `tests/common/mod.rs` (a subdirectory, so cargo does not
@@ -66,17 +69,22 @@ multi-section structure unless explicitly requested.
 - Never log `Authorization`, `Cookie` or request bodies.
 - `.env` is git-ignored. Secrets live in server environment variables and are
   never printed at startup.
-- Before login lands: Supabase must use asymmetric signing keys. Cache JWKS for
-  about 10 minutes, refresh only on an unknown `kid`, fetch with a timeout and
-  fail closed, validate `iss`/`aud`/`exp`, and accept ES256/RS256 only.
+- Supabase Auth: asymmetric signing keys only. Cache the JWKS for about 10
+  minutes, and refetch when it expires or a token names an unknown `kid`, with a
+  short cooldown so a broken client cannot force fetches. Fetch with a timeout
+  and a size limit, fail closed, require `exp`/`iss`/`aud`/`sub`, and accept
+  ES256/RS256 only.
 
 ## Rules for new features
 
 - Every endpoint that accepts a request body enforces a size limit, a timeout
   and compression.
-- Every authenticated endpoint is rate limited per user.
+- When the first write business route lands, rate limit it per user with shared
+  storage. `GET /me` is not rate limited.
 - When the first business route lands, align the `/readyz` timeout with the
   pool `acquire_timeout`.
+- Alert on the `warn` logged when the JWKS fetch fails; whether `/readyz` also
+  covers authentication is decided when observability lands.
 - Every request to a real endpoint is traced with
   `tower_http::trace::TraceLayer`.
 - Every database connection is set up explicitly: pool size and TLS

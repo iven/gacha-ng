@@ -1,8 +1,10 @@
 //! Client-facing error responses.
 
+use std::error::Error;
+
 use axum::{
-    BoxError, Json,
-    http::StatusCode,
+    Json,
+    http::{HeaderValue, StatusCode, header::WWW_AUTHENTICATE},
     response::{IntoResponse, Response},
 };
 use serde::Serialize;
@@ -14,16 +16,22 @@ pub(crate) enum AppError {
     NotFound,
     MethodNotAllowed,
     DatabaseUnavailable,
+    /// The request carried no Bearer credentials.
+    Unauthorized,
+    /// The request carried Bearer credentials that failed verification.
+    InvalidToken,
+    /// Signing keys could not be fetched, so the token could not be checked.
+    AuthUnavailable,
     /// Not produced by any handler yet; the error-contract test constructs it.
     #[allow(dead_code)]
-    Internal(BoxError),
+    Internal(Box<dyn Error + Send + Sync>),
 }
 
 impl AppError {
     /// Builds a 500 error from an internal source. The source is logged, never
     /// sent to the client.
     #[allow(dead_code)]
-    pub(crate) fn internal(source: impl Into<BoxError>) -> Self {
+    pub(crate) fn internal(source: impl Into<Box<dyn Error + Send + Sync>>) -> Self {
         Self::Internal(source.into())
     }
 }
@@ -37,17 +45,37 @@ struct ErrorBody {
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        let (status, code, message) = match self {
-            Self::NotFound => (StatusCode::NOT_FOUND, "not_found", "not found"),
+        let (status, code, message, challenge) = match self {
+            Self::NotFound => (StatusCode::NOT_FOUND, "not_found", "not found", None),
             Self::MethodNotAllowed => (
                 StatusCode::METHOD_NOT_ALLOWED,
                 "method_not_allowed",
                 "method not allowed",
+                None,
             ),
             Self::DatabaseUnavailable => (
                 StatusCode::SERVICE_UNAVAILABLE,
                 "unavailable",
                 "database unavailable",
+                None,
+            ),
+            Self::Unauthorized => (
+                StatusCode::UNAUTHORIZED,
+                "unauthorized",
+                "unauthorized",
+                Some(BEARER_CHALLENGE),
+            ),
+            Self::InvalidToken => (
+                StatusCode::UNAUTHORIZED,
+                "unauthorized",
+                "unauthorized",
+                Some(INVALID_TOKEN_CHALLENGE),
+            ),
+            Self::AuthUnavailable => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "unavailable",
+                "authentication unavailable",
+                None,
             ),
             Self::Internal(source) => {
                 error!(error = ?source, "unhandled error");
@@ -55,13 +83,25 @@ impl IntoResponse for AppError {
                     StatusCode::INTERNAL_SERVER_ERROR,
                     "internal",
                     "internal server error",
+                    None,
                 )
             }
         };
 
-        (status, Json(ErrorBody { code, message })).into_response()
+        let mut response = (status, Json(ErrorBody { code, message })).into_response();
+        if let Some(challenge) = challenge {
+            response
+                .headers_mut()
+                .insert(WWW_AUTHENTICATE, HeaderValue::from_static(challenge));
+        }
+        response
     }
 }
+
+/// Challenge for a request that carried no credentials (RFC 6750 §3.1).
+const BEARER_CHALLENGE: &str = "Bearer";
+/// Challenge for a request whose Bearer token failed verification.
+const INVALID_TOKEN_CHALLENGE: &str = r#"Bearer error="invalid_token""#;
 
 #[cfg(test)]
 mod tests {
@@ -104,6 +144,53 @@ mod tests {
             json,
             serde_json::json!({"code": "unavailable", "message": "database unavailable"})
         );
+    }
+
+    async fn challenge(error: AppError) -> Option<String> {
+        error
+            .into_response()
+            .headers()
+            .get(WWW_AUTHENTICATE)
+            .map(|value| value.to_str().unwrap().to_owned())
+    }
+
+    #[tokio::test]
+    async fn unauthorized_contract() {
+        let (status, json) = body_json(AppError::Unauthorized).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            json,
+            serde_json::json!({"code": "unauthorized", "message": "unauthorized"})
+        );
+        assert_eq!(
+            challenge(AppError::Unauthorized).await.as_deref(),
+            Some("Bearer")
+        );
+    }
+
+    #[tokio::test]
+    async fn invalid_token_contract() {
+        let (status, json) = body_json(AppError::InvalidToken).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            json,
+            serde_json::json!({"code": "unauthorized", "message": "unauthorized"})
+        );
+        assert_eq!(
+            challenge(AppError::InvalidToken).await.as_deref(),
+            Some(r#"Bearer error="invalid_token""#)
+        );
+    }
+
+    #[tokio::test]
+    async fn auth_unavailable_contract() {
+        let (status, json) = body_json(AppError::AuthUnavailable).await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(
+            json,
+            serde_json::json!({"code": "unavailable", "message": "authentication unavailable"})
+        );
+        assert_eq!(challenge(AppError::AuthUnavailable).await, None);
     }
 
     #[tokio::test]
