@@ -13,14 +13,14 @@ multi-section structure unless explicitly requested.
 
 - `apps/` groups deliverables: `server` now, `client` and `cli` later.
 - Inside a crate's `src/`, the top level holds cross-cutting infrastructure
-  (`config.rs`, `error.rs`, `http/`, later `db/`). Business code is grouped by
+  (`config/`, `db.rs`, `error.rs`, `http/`). Business code is grouped by
   bounded context into its own module; a capability shared by two contexts gets
   its own top-level module instead of nesting inside one consumer.
 - `apps/server/src/http/`: one file per endpoint or endpoint group, named after
   it, registered in `lib.rs`. Endpoints that only return framework-generated
   metadata, such as `/openapi.json`, are assembled inline in `lib.rs` instead of
   getting a handler file.
-- `apps/server/src/config.rs`: everything read from the environment.
+- `apps/server/src/config/`: everything read from the environment.
 - `apps/server/tests/`: one file per endpoint group, named after it. Shared
   request helpers go in `tests/common/mod.rs` (a subdirectory, so cargo does not
   treat it as a test target) and are pulled in with `mod common;`. Test data
@@ -41,6 +41,13 @@ multi-section structure unless explicitly requested.
   otherwise. Production must set `PORT`: Vercel's container runtime defaults to
   port 80, which the distroless non-root user cannot bind. Deployment uses the
   root `Dockerfile` only.
+- Database connections use `db::connect_options`: TLS `VerifyFull` with the
+  Supabase root CA added to the rustls trust store, and no statement cache. The server uses the
+  transaction pooler (port 6543); `migrate` uses the session pooler (port 5432)
+  because `sqlx::migrate` takes an advisory lock. Migrations never run at
+  startup, and the `migrate` binary is not part of the image.
+- `apps/server/certs/prod-ca-2021.crt` is embedded at compile time; see
+  `apps/server/certs/README.md` for its source, fingerprint and expiry.
 - Rust checks (format, lint, tests) are defined only in `make check`; prek
   hooks and CI call it. Never restate those commands in a workflow.
 - CI jobs live in the single `.github/workflows/ci.yml`; add platforms or matrix
@@ -68,10 +75,12 @@ multi-section structure unless explicitly requested.
 - Every endpoint that accepts a request body enforces a size limit, a timeout
   and compression.
 - Every authenticated endpoint is rate limited per user.
+- When the first business route lands, align the `/readyz` timeout with the
+  pool `acquire_timeout`.
 - Every request to a real endpoint is traced with
   `tower_http::trace::TraceLayer`.
-- Every database connection is set up explicitly: pool size, `rustls`, and a
-  pinned Postgres image tag.
+- Every database connection is set up explicitly: pool size and TLS
+  verification.
 - Every client uses one shared `http.Client` with timeouts.
 - The server runs with graceful shutdown wherever it can sit behind a container
   or gateway.

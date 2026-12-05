@@ -13,6 +13,7 @@ use tracing::error;
 pub(crate) enum AppError {
     NotFound,
     MethodNotAllowed,
+    DatabaseUnavailable,
     /// Not produced by any handler yet; the error-contract test constructs it.
     #[allow(dead_code)]
     Internal(BoxError),
@@ -42,6 +43,11 @@ impl IntoResponse for AppError {
                 StatusCode::METHOD_NOT_ALLOWED,
                 "method_not_allowed",
                 "method not allowed",
+            ),
+            Self::DatabaseUnavailable => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "unavailable",
+                "database unavailable",
             ),
             Self::Internal(source) => {
                 error!(error = ?source, "unhandled error");
@@ -87,6 +93,16 @@ mod tests {
         assert_eq!(
             json,
             serde_json::json!({"code": "method_not_allowed", "message": "method not allowed"})
+        );
+    }
+
+    #[tokio::test]
+    async fn unavailable_contract() {
+        let (status, json) = body_json(AppError::DatabaseUnavailable).await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(
+            json,
+            serde_json::json!({"code": "unavailable", "message": "database unavailable"})
         );
     }
 

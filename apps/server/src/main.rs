@@ -1,17 +1,10 @@
-use std::io::IsTerminal;
-
-use gacha_server::{app, config::Config};
+use gacha_server::{AppState, app, config::Config, init_tracing};
 use tokio::signal;
-use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() {
-    tracing_subscriber::fmt()
-        .with_ansi(std::io::stdout().is_terminal())
-        .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
-        )
-        .init();
+    dotenvy::dotenv().ok();
+    init_tracing();
 
     if let Err(err) = run().await {
         tracing::error!(%err, "server failed");
@@ -22,9 +15,11 @@ async fn main() {
 /// Runs the server until it is asked to stop.
 async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::from_env()?;
+    let state = AppState::connect(&config).await?;
+    tracing::info!("database ready");
     let listener = tokio::net::TcpListener::bind(config.bind_addr).await?;
     tracing::info!(addr = %config.bind_addr, "listening");
-    axum::serve(listener, app())
+    axum::serve(listener, app(state))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())
