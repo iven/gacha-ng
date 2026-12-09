@@ -53,7 +53,8 @@ multi-section structure unless explicitly requested.
   Supabase root CA added to the rustls trust store, and no statement cache. The server uses the
   transaction pooler (port 6543); `migrate` uses the session pooler (port 5432)
   because `sqlx::migrate` takes an advisory lock. Migrations never run at
-  startup, and the `migrate` binary is not part of the image.
+  startup, and the `migrate` binary is not part of the image. `migrate` must
+  connect as the table owner or a role with `BYPASSRLS`.
 - `apps/server/certs/prod-ca-2021.crt` is embedded at compile time; see
   `apps/server/certs/README.md` for its source, fingerprint and expiry.
 - Rust checks without a database are defined only in `make check`; prek hooks
@@ -88,6 +89,10 @@ multi-section structure unless explicitly requested.
   short cooldown so a broken client cannot force fetches. Fetch with a timeout
   and a size limit, fail closed, require `exp`/`iss`/`aud`/`sub`, and accept
   ES256/RS256 only.
+- Every table in the `public` schema enables row level security, revokes its
+  grants from `anon` and `authenticated`, and adds no policy for either role, in
+  the migration that creates it; `0004` covers the tables that predate this
+  rule.
 
 ## Rules for new features
 
