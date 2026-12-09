@@ -126,9 +126,9 @@ pub fn app(state: AppState) -> Router {
         .routes(routes!(http::me::me))
         .routes(routes!(http::cards::list_cards, http::cards::create_card))
         .routes(routes!(
-            http::cards::get_card,
-            http::cards::update_card,
-            http::cards::delete_card
+            http::card::get_card,
+            http::card::update_card,
+            http::card::delete_card
         ))
         .routes(routes!(
             http::categories::list_categories,
