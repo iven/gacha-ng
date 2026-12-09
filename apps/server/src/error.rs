@@ -40,15 +40,13 @@ pub(crate) enum AppError {
     InvalidToken,
     /// Signing keys could not be fetched, so the token could not be checked.
     AuthUnavailable,
-    /// Not produced by any handler yet; the error-contract test constructs it.
-    #[allow(dead_code)]
+    /// An unexpected failure; the source is logged, never sent to the client.
     Internal(Box<dyn Error + Send + Sync>),
 }
 
 impl AppError {
     /// Builds a 500 error from an internal source. The source is logged, never
     /// sent to the client.
-    #[allow(dead_code)]
     pub(crate) fn internal(source: impl Into<Box<dyn Error + Send + Sync>>) -> Self {
         Self::Internal(source.into())
     }

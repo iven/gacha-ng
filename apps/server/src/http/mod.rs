@@ -1,5 +1,6 @@
 //! HTTP endpoints, shared extractors, and the domain-to-HTTP error mapping.
 
+pub(crate) mod card;
 pub(crate) mod cards;
 pub(crate) mod categories;
 pub(crate) mod extract;
@@ -18,6 +19,7 @@ impl From<CardsError> for AppError {
             CardsError::Conflict => Self::Conflict,
             CardsError::Invalid => Self::UnprocessableEntity,
             CardsError::Unavailable => Self::DatabaseUnavailable,
+            CardsError::Internal(source) => Self::internal(source),
         }
     }
 }

@@ -1,5 +1,7 @@
 //! Failures of the card and category operations.
 
+use std::error::Error;
+
 use tracing::error;
 
 /// Failure of a card or category operation.
@@ -9,10 +11,12 @@ pub(crate) enum CardsError {
     NotFound,
     /// A category name collides with another one.
     Conflict,
-    /// A category name or a pagination parameter is invalid.
+    /// A category name, a card body or a pagination parameter is invalid.
     Invalid,
     /// The database could not serve the request.
     Unavailable,
+    /// The scheduling model rejected a state that should be valid.
+    Internal(Box<dyn Error + Send + Sync>),
 }
 
 impl CardsError {

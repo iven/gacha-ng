@@ -1,4 +1,4 @@
-//! Card endpoints.
+//! Collection endpoints of cards.
 
 use axum::Json;
 use axum::extract::State;
@@ -7,12 +7,11 @@ use axum::http::header::LOCATION;
 use axum::response::IntoResponse;
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
-use uuid::Uuid;
 
 use crate::AppState;
-use crate::cards::{CardPage, CardView, CardsError, CategoryName, ListCards};
+use crate::cards::{CardBody, CardPage, CardView, CardsError, CategoryName, ListCards};
 use crate::error::AppError;
-use crate::http::extract::{AuthUser, JsonBody, PathParam, QueryArgs, RateLimited};
+use crate::http::extract::{AuthUser, JsonBody, QueryArgs, RateLimited};
 
 /// Query parameters of `GET /cards`.
 ///
@@ -45,17 +44,9 @@ impl ListCardsQuery {
 #[derive(Deserialize, ToSchema)]
 pub(crate) struct CreateCard {
     /// Markdown body of the card; may be empty.
+    #[schema(max_length = 1024)]
     body: String,
     /// Target category; defaults to `Uncategorized`.
-    category: Option<String>,
-}
-
-/// Body of `PATCH /cards/{id}`.
-#[derive(Deserialize, ToSchema)]
-pub(crate) struct UpdateCard {
-    /// New Markdown body; omitted to keep the current one.
-    body: Option<String>,
-    /// Category to move the card to; omitted to keep the current one.
     category: Option<String>,
 }
 
@@ -78,27 +69,6 @@ pub(crate) async fn list_cards(
 ) -> Result<Json<CardPage>, AppError> {
     let list = query.into_params()?;
     Ok(Json(state.cards().list(auth.user_id, list).await?))
-}
-
-#[utoipa::path(
-    get,
-    path = "/cards/{id}",
-    security(("bearer_auth" = [])),
-    params(("id" = String, Path, description = "Card id")),
-    responses(
-        (status = 200, body = CardView),
-        (status = 401, description = "Missing or invalid access token"),
-        (status = 404, description = "Card not found"),
-        (status = 422, description = "Malformed card id"),
-        (status = 503, description = "Database unavailable"),
-    )
-)]
-pub(crate) async fn get_card(
-    State(state): State<AppState>,
-    auth: AuthUser,
-    PathParam(id): PathParam<Uuid>,
-) -> Result<Json<CardView>, AppError> {
-    Ok(Json(state.cards().get(auth.user_id, id).await?))
 }
 
 #[utoipa::path(
@@ -128,73 +98,42 @@ pub(crate) async fn create_card(
         .as_deref()
         .map(CategoryName::parse)
         .transpose()?;
+    let card_body = CardBody::parse(body.body)?;
     let card = state
         .cards()
-        .create(auth.user_id, body.body, category)
+        .create(auth.user_id, card_body, category)
         .await?;
     let location = format!("/cards/{}", card.id);
     Ok((StatusCode::CREATED, [(LOCATION, location)], Json(card)))
 }
 
-#[utoipa::path(
-    patch,
-    path = "/cards/{id}",
-    security(("bearer_auth" = [])),
-    params(("id" = String, Path, description = "Card id")),
-    request_body = UpdateCard,
-    responses(
-        (status = 200, body = CardView),
-        (status = 429, description = "Too many write requests"),
-        (status = 400, description = "Malformed JSON"),
-        (status = 401, description = "Missing or invalid access token"),
-        (status = 404, description = "Card or category not found"),
-        (status = 413, description = "Body too large"),
-        (status = 415, description = "Body is not JSON"),
-        (status = 422, description = "No field to update, or a field is invalid"),
-        (status = 503, description = "Database unavailable"),
-    )
-)]
-pub(crate) async fn update_card(
-    State(state): State<AppState>,
-    RateLimited(auth): RateLimited,
-    PathParam(id): PathParam<Uuid>,
-    JsonBody(body): JsonBody<UpdateCard>,
-) -> Result<Json<CardView>, AppError> {
-    if body.body.is_none() && body.category.is_none() {
-        return Err(AppError::UnprocessableEntity);
-    }
-    let category = body
-        .category
-        .as_deref()
-        .map(CategoryName::parse)
-        .transpose()?;
-    Ok(Json(
-        state
-            .cards()
-            .update(auth.user_id, id, body.body, category)
-            .await?,
-    ))
-}
+#[cfg(test)]
+mod tests {
+    use utoipa::PartialSchema;
+    use utoipa::openapi::RefOr;
+    use utoipa::openapi::schema::Schema;
 
-#[utoipa::path(
-    delete,
-    path = "/cards/{id}",
-    security(("bearer_auth" = [])),
-    params(("id" = String, Path, description = "Card id")),
-    responses(
-        (status = 204, description = "Card deleted"),
-        (status = 429, description = "Too many write requests"),
-        (status = 401, description = "Missing or invalid access token"),
-        (status = 404, description = "Card not found"),
-        (status = 422, description = "Malformed card id"),
-        (status = 503, description = "Database unavailable"),
-    )
-)]
-pub(crate) async fn delete_card(
-    State(state): State<AppState>,
-    RateLimited(auth): RateLimited,
-    PathParam(id): PathParam<Uuid>,
-) -> Result<StatusCode, AppError> {
-    state.cards().delete(auth.user_id, id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    use super::*;
+    use crate::cards::MAX_BODY_CHARS;
+    use crate::http::card::UpdateCard;
+
+    #[test]
+    fn documented_body_limit_matches_the_validated_one() {
+        for (name, schema) in [
+            ("CreateCard", CreateCard::schema()),
+            ("UpdateCard", UpdateCard::schema()),
+        ] {
+            let RefOr::T(Schema::Object(object)) = schema else {
+                panic!("{name} is documented as an inline object");
+            };
+            let RefOr::T(Schema::Object(body)) = object
+                .properties
+                .get("body")
+                .expect("the body field is documented")
+            else {
+                panic!("{name}.body is documented as a string");
+            };
+            assert_eq!(body.max_length, Some(MAX_BODY_CHARS), "{name}");
+        }
+    }
 }

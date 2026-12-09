@@ -3,10 +3,13 @@
 mod error;
 mod model;
 mod repository;
+mod scheduler;
 mod view;
 
 pub(crate) use error::CardsError;
-pub(crate) use model::{CategoryName, ListCards};
+#[cfg(test)]
+pub(crate) use model::MAX_BODY_CHARS;
+pub(crate) use model::{CardBody, CategoryName, ListCards};
 pub(crate) use view::{CardPage, CardView};
 
 use sqlx::PgPool;
@@ -27,10 +30,10 @@ impl Cards {
     pub(crate) async fn create(
         &self,
         user: Uuid,
-        body: String,
+        body: CardBody,
         category: Option<CategoryName>,
     ) -> Result<CardView, CardsError> {
-        repository::create(&self.pool, user, body, category).await
+        repository::create(&self.pool, user, body.into_string(), category).await
     }
 
     pub(crate) async fn get(&self, user: Uuid, id: Uuid) -> Result<CardView, CardsError> {
@@ -45,10 +48,17 @@ impl Cards {
         &self,
         user: Uuid,
         id: Uuid,
-        body: Option<String>,
+        body: Option<CardBody>,
         category: Option<CategoryName>,
     ) -> Result<CardView, CardsError> {
-        repository::update(&self.pool, user, id, body, category).await
+        repository::update(
+            &self.pool,
+            user,
+            id,
+            body.map(CardBody::into_string),
+            category,
+        )
+        .await
     }
 
     pub(crate) async fn delete(&self, user: Uuid, id: Uuid) -> Result<(), CardsError> {

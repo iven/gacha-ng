@@ -400,6 +400,65 @@ async fn empty_bodies_are_allowed(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "./migrations")]
+async fn bodies_at_the_limit_are_accepted(pool: PgPool) {
+    let client = Client::start(pool).await;
+    let token = &client.token_a;
+    let body = "字".repeat(1024);
+
+    let (status, _, card) = client
+        .send(
+            Method::POST,
+            "/cards",
+            Some(token),
+            Some(json!({ "body": &body })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(card["body"], body);
+
+    let (status, _, updated) = client
+        .send(
+            Method::PATCH,
+            &format!("/cards/{}", card["id"].as_str().unwrap()),
+            Some(token),
+            Some(json!({ "body": &body })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(updated["body"], body);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn bodies_over_the_limit_are_rejected(pool: PgPool) {
+    let client = Client::start(pool).await;
+    let token = &client.token_a;
+    let body = "字".repeat(1025);
+
+    let (status, _, error) = client
+        .send(
+            Method::POST,
+            "/cards",
+            Some(token),
+            Some(json!({ "body": &body })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(error["code"], "unprocessable_entity");
+
+    let card = create_card(&client, token, "card", None).await;
+    let (status, _, error) = client
+        .send(
+            Method::PATCH,
+            &format!("/cards/{}", card["id"].as_str().unwrap()),
+            Some(token),
+            Some(json!({ "body": &body })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(error["code"], "unprocessable_entity");
+}
+
+#[sqlx::test(migrations = "./migrations")]
 async fn create_with_unknown_category_is_not_found(pool: PgPool) {
     let client = Client::start(pool).await;
     let (status, _, body) = client
