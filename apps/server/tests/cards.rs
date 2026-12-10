@@ -7,6 +7,7 @@ mod common;
 use axum::body::Body;
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE, LOCATION};
 use axum::http::{Method, Request, StatusCode};
+use chrono::SubsecRound;
 use common::client::Client;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -552,4 +553,110 @@ async fn rejects_oversized_bodies(pool: PgPool) {
         .await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
     assert_eq!(body["code"], "payload_too_large");
+}
+
+/// The scheduling state of one card, as the seen test reads it.
+#[derive(sqlx::FromRow)]
+struct CardSchedule {
+    last_seen: Option<chrono::DateTime<chrono::Utc>>,
+    due: Option<chrono::DateTime<chrono::Utc>>,
+    stability: Option<f32>,
+    updated_at: chrono::DateTime<chrono::Utc>,
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn seen_records_the_card_without_touching_its_schedule(pool: PgPool) {
+    let client = Client::start(pool.clone()).await;
+    let token = &client.token_a;
+    let card = create_card(&client, token, "card", None).await;
+    let id = card["id"].as_str().unwrap().to_owned();
+    let (updated_at,): (chrono::DateTime<chrono::Utc>,) =
+        sqlx::query_as("select updated_at from cards where id = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+
+    let (status, _, body) = client
+        .request(
+            Method::POST,
+            &format!("/cards/{id}/seen"),
+            Some(token),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert!(body.is_empty());
+
+    let row: CardSchedule = sqlx::query_as(
+        "select last_seen, due, stability, updated_at from cards where id = $1::uuid",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(row.last_seen.is_some());
+    assert_eq!(row.due, None);
+    assert_eq!(row.stability, None);
+    assert_eq!(row.updated_at, updated_at);
+
+    // A repeated call never moves `last_seen` backwards.
+    let ahead = (chrono::Utc::now() + chrono::Duration::hours(1)).trunc_subsecs(6);
+    sqlx::query("update cards set last_seen = $2 where id = $1::uuid")
+        .bind(&id)
+        .bind(ahead)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (status, _, _) = client
+        .request(
+            Method::POST,
+            &format!("/cards/{id}/seen"),
+            Some(token),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let last_seen: Option<chrono::DateTime<chrono::Utc>> =
+        sqlx::query_scalar("select last_seen from cards where id = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(last_seen, Some(ahead));
+
+    let (status, _, _) = client
+        .request(
+            Method::POST,
+            &format!("/cards/{id}/seen"),
+            Some(&client.token_b),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let (status, _, _) = client
+        .request(Method::POST, "/cards/not-a-uuid/seen", Some(token), None)
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    let (status, _, _) = client
+        .request(Method::POST, &format!("/cards/{id}/seen"), None, None)
+        .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    let (status, _, _) = client
+        .request(Method::DELETE, &format!("/cards/{id}"), Some(token), None)
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+
+    let (status, _, _) = client
+        .request(
+            Method::POST,
+            &format!("/cards/{id}/seen"),
+            Some(token),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }

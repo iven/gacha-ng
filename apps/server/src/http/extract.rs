@@ -5,11 +5,13 @@ use axum::extract::{FromRequest, FromRequestParts, Json, Path, Query, Request};
 use axum::http::header::AUTHORIZATION;
 use axum::http::request::Parts;
 use serde::de::DeserializeOwned;
+use std::marker::PhantomData;
 use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::AuthError;
 use crate::error::AppError;
+use crate::rate_limit::Bucket;
 
 /// The user a verified Bearer token belongs to.
 pub(crate) struct AuthUser {
@@ -74,14 +76,17 @@ where
     }
 }
 
-/// The authenticated user of a write request that passed the rate limit.
+/// The authenticated user of a request that passed the rate limit of bucket `B`.
 ///
 /// Extracting it runs authentication first and counts the request against the
-/// user's write limit, so a handler never parses a body for a request that is
-/// already over the limit.
-pub(crate) struct RateLimited(pub(crate) AuthUser);
+/// bucket, so a handler never reads a body for a request that is already over
+/// the limit.
+pub(crate) struct RateLimited<B> {
+    pub(crate) user_id: Uuid,
+    bucket: PhantomData<B>,
+}
 
-impl FromRequestParts<AppState> for RateLimited {
+impl<B: Bucket + Send + Sync> FromRequestParts<AppState> for RateLimited<B> {
     type Rejection = AppError;
 
     async fn from_request_parts(
@@ -89,8 +94,11 @@ impl FromRequestParts<AppState> for RateLimited {
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
         let auth = AuthUser::from_request_parts(parts, state).await?;
-        match state.rate_limit().check(auth.user_id).await {
-            Ok(None) => Ok(Self(auth)),
+        match state.rate_limit().check(auth.user_id, B::default()).await {
+            Ok(None) => Ok(Self {
+                user_id: auth.user_id,
+                bucket: PhantomData,
+            }),
             Ok(Some(retry_after)) => Err(AppError::RateLimited(retry_after)),
             Err(error) => {
                 tracing::error!(error = ?error, "rate limit check failed");
