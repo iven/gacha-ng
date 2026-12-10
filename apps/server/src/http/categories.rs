@@ -13,6 +13,7 @@ use crate::AppState;
 use crate::cards::CategoryName;
 use crate::error::AppError;
 use crate::http::extract::{AuthUser, JsonBody, PathParam, RateLimited};
+use crate::rate_limit::Write;
 
 /// Body of `POST /categories` and `PATCH /categories/{name}`.
 #[derive(Deserialize, ToSchema)]
@@ -57,11 +58,11 @@ pub(crate) async fn list_categories(
 )]
 pub(crate) async fn create_category(
     State(state): State<AppState>,
-    RateLimited(auth): RateLimited,
+    RateLimited { user_id, .. }: RateLimited<Write>,
     JsonBody(body): JsonBody<CategoryBody>,
 ) -> Result<impl IntoResponse, AppError> {
     let name = CategoryName::parse(&body.name)?;
-    let name = state.cards().create_category(auth.user_id, name).await?;
+    let name = state.cards().create_category(user_id, name).await?;
     let location = format!(
         "/categories/{}",
         utf8_percent_encode(&name, NON_ALPHANUMERIC)
@@ -90,16 +91,13 @@ pub(crate) async fn create_category(
 )]
 pub(crate) async fn rename_category(
     State(state): State<AppState>,
-    RateLimited(auth): RateLimited,
+    RateLimited { user_id, .. }: RateLimited<Write>,
     PathParam(name): PathParam<String>,
     JsonBody(body): JsonBody<CategoryBody>,
 ) -> Result<Json<String>, AppError> {
     let from = CategoryName::parse(&name)?;
     let to = CategoryName::parse(&body.name)?;
-    let name = state
-        .cards()
-        .rename_category(auth.user_id, from, to)
-        .await?;
+    let name = state.cards().rename_category(user_id, from, to).await?;
     Ok(Json(name))
 }
 
@@ -120,10 +118,10 @@ pub(crate) async fn rename_category(
 )]
 pub(crate) async fn delete_category(
     State(state): State<AppState>,
-    RateLimited(auth): RateLimited,
+    RateLimited { user_id, .. }: RateLimited<Write>,
     PathParam(name): PathParam<String>,
 ) -> Result<StatusCode, AppError> {
     let name = CategoryName::parse(&name)?;
-    state.cards().delete_category(auth.user_id, name).await?;
+    state.cards().delete_category(user_id, name).await?;
     Ok(StatusCode::NO_CONTENT)
 }

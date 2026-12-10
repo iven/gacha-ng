@@ -26,6 +26,8 @@ pub(crate) enum AppError {
     UnsupportedMediaType,
     /// The request conflicts with the current state.
     Conflict,
+    /// A review id was reused for a different review.
+    ReviewConflict,
     /// The request is understood but its fields are invalid.
     UnprocessableEntity,
     /// The request took longer than the server allows.
@@ -88,6 +90,12 @@ impl IntoResponse for AppError {
                 None,
             ),
             Self::Conflict => (StatusCode::CONFLICT, "conflict", "conflict", None),
+            Self::ReviewConflict => (
+                StatusCode::CONFLICT,
+                "review_conflict",
+                "review id was used for a different review",
+                None,
+            ),
             Self::UnprocessableEntity => (
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "unprocessable_entity",
@@ -206,6 +214,19 @@ mod tests {
         assert_eq!(
             json,
             serde_json::json!({"code": "rate_limited", "message": "too many requests"})
+        );
+    }
+
+    #[tokio::test]
+    async fn review_conflict_contract() {
+        let (status, json) = body_json(AppError::ReviewConflict).await;
+        assert_eq!(status, StatusCode::CONFLICT);
+        assert_eq!(
+            json,
+            serde_json::json!({
+                "code": "review_conflict",
+                "message": "review id was used for a different review"
+            })
         );
     }
 

@@ -1,10 +1,9 @@
 //! FSRS-7 scheduling: the only module that touches the `fsrs` crate.
 //!
-//! The review endpoints consume this module from the next step; until then
-//! only its unit tests exercise it.
+//! Besides the model itself this module converts a review timestamp into the
+//! whole days the model consumes.
 
-#![cfg_attr(not(test), allow(dead_code))]
-
+use chrono::{DateTime, Utc};
 use fsrs::{DEFAULT_PARAMETERS, FSRS, MemoryState};
 
 use crate::cards::error::CardsError;
@@ -13,6 +12,19 @@ use super::model::{Memory, Outcome, Rating};
 
 /// Retention the model schedules for.
 const DESIRED_RETENTION: f32 = 0.9;
+
+/// Seconds in a day, for the model's day-based inputs and outputs.
+pub(crate) const SECONDS_PER_DAY: i64 = 86_400;
+
+/// Whole days between `base` and `reviewed_at`, clamped at zero.
+///
+/// A negative difference can only happen for the first review of a card: the
+/// acceptance window lets `reviewed_at` precede `created_at` by a few minutes,
+/// and a new card has no memory state for the model to interpret it with.
+pub(crate) fn elapsed_days(base: DateTime<Utc>, reviewed_at: DateTime<Utc>) -> u32 {
+    let seconds = (reviewed_at - base).num_seconds().max(0);
+    (seconds / SECONDS_PER_DAY) as u32
+}
 
 /// Wraps the FSRS model with the domain types of this context.
 pub(crate) struct Scheduler {
@@ -166,6 +178,15 @@ mod tests {
             assert_close(outcome.memory.stability_fast, stability_fast);
             assert_close(outcome.interval_days, interval);
         }
+    }
+
+    #[test]
+    fn elapsed_days_floors_and_clamps() {
+        let base = Utc::now();
+        assert_eq!(elapsed_days(base, base - chrono::Duration::minutes(4)), 0);
+        assert_eq!(elapsed_days(base, base + chrono::Duration::hours(23)), 0);
+        assert_eq!(elapsed_days(base, base + chrono::Duration::hours(24)), 1);
+        assert_eq!(elapsed_days(base, base + chrono::Duration::days(3)), 3);
     }
 
     fn assert_close(actual: f32, expected: f32) {

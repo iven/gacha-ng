@@ -12,7 +12,10 @@ use sqlx::{Postgres, Transaction};
 /// validate the pooler. Public roots stay trusted as well.
 const ROOT_CERT: &[u8] = include_bytes!("../certs/prod-ca-2021.crt");
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
-const POOL_MAX_CONNECTIONS: u32 = 5;
+/// Connections this instance may open. The pooler sets its own `pool_size` on
+/// the Supavisor side per compute; this is the per-instance budget, not a copy
+/// of that number.
+const POOL_MAX_CONNECTIONS: u32 = 10;
 const POOL_ACQUIRE_TIMEOUT: Duration = Duration::from_secs(2);
 const POOL_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const POOL_MAX_LIFETIME: Duration = Duration::from_secs(240);

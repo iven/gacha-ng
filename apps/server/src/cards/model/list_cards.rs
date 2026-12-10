@@ -3,11 +3,8 @@
 use crate::cards::error::CardsError;
 
 use super::category_name::CategoryName;
+use super::page_size::parse_query_limit;
 
-/// Page size used when the request omits `limit`.
-const DEFAULT_PAGE_SIZE: i64 = 100;
-/// Largest page a request may ask for.
-const MAX_PAGE_SIZE: i64 = 200;
 /// Largest accepted offset, so a scan cannot skip an unbounded number of cards.
 const MAX_OFFSET: i64 = 100_000;
 
@@ -30,13 +27,7 @@ impl ListCards {
             .filter(|raw| !raw.is_empty())
             .map(CategoryName::parse)
             .transpose()?;
-        let limit = match limit.filter(|raw| !raw.is_empty()) {
-            Some(raw) => raw.parse::<i64>().map_err(|_| CardsError::Invalid)?,
-            None => DEFAULT_PAGE_SIZE,
-        };
-        if !(1..=MAX_PAGE_SIZE).contains(&limit) {
-            return Err(CardsError::Invalid);
-        }
+        let limit = parse_query_limit(limit)?;
         let offset = match offset.filter(|raw| !raw.is_empty()) {
             Some(raw) => raw.parse::<i64>().map_err(|_| CardsError::Invalid)?,
             None => 0,
@@ -59,7 +50,6 @@ mod tests {
     #[test]
     fn listing_defaults_to_the_first_page() {
         let list = ListCards::new(None, None, None).unwrap();
-        assert_eq!(list.limit, DEFAULT_PAGE_SIZE);
         assert_eq!(list.offset, 0);
         assert!(list.category.is_none());
     }
@@ -68,23 +58,11 @@ mod tests {
     fn listing_treats_empty_values_as_absent() {
         let list = ListCards::new(Some(""), Some(""), Some("")).unwrap();
         assert!(list.category.is_none());
-        assert_eq!(list.limit, DEFAULT_PAGE_SIZE);
         assert_eq!(list.offset, 0);
     }
 
     #[test]
-    fn listing_accepts_the_largest_page() {
-        assert_eq!(ListCards::new(None, Some("200"), None).unwrap().limit, 200);
-    }
-
-    #[test]
-    fn listing_rejects_out_of_range_pages() {
-        for limit in ["0", "201", "-1", "many"] {
-            assert!(matches!(
-                ListCards::new(None, Some(limit), None),
-                Err(CardsError::Invalid)
-            ));
-        }
+    fn listing_rejects_out_of_range_offsets() {
         for offset in ["-1", "100001", "many"] {
             assert!(matches!(
                 ListCards::new(None, None, Some(offset)),
