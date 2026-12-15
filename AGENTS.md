@@ -1,8 +1,8 @@
 # Gacha NG
 
-Client-server rewrite of Gacha: this repository holds the API server; Flutter
-desktop and Android clients will be added later. The macOS app lives in `gacha`,
-the Tauri app in `gacha-tarui`.
+Client-server rewrite of Gacha: this repository holds the API server and the
+Flutter client for desktop and Android. The macOS app lives in `gacha`, the Tauri
+app in `gacha-tarui`.
 
 All in-repo content is in English, except i18n translation resources.
 
@@ -11,7 +11,10 @@ multi-section structure unless explicitly requested.
 
 ## Where code goes
 
-- `apps/` groups deliverables: `server` now, `client` and `cli` later.
+- `apps/` groups deliverables: `server` and `client` now, `cli` later.
+- `apps/client/` is one Flutter project: Dart code lives in the shared `lib/`,
+  and `linux/`, `windows/` and `android/` hold only platform shells. Prefer
+  plugins for platform-specific logic.
 - Inside a crate's `src/`, the top level holds cross-cutting infrastructure
   (`auth/`, `config/`, `db.rs`, `error.rs`, `http/`). Business code is grouped
   by bounded context into its own module; a capability shared by two contexts
@@ -44,8 +47,9 @@ multi-section structure unless explicitly requested.
 
 - Commit messages use Conventional Commits.
 - Logging uses the `tracing` macros; never `println!`.
-- Run `make check` before reporting a change. It runs format check, lints and
-  tests; it does not build artifacts.
+- Run `make check` before reporting a change. It runs `check-server` (Rust
+  format check, lints and tests) and `check-client` (Dart format, analyzer and
+  tests); it does not build artifacts.
 - The server binds `0.0.0.0:$PORT` when `PORT` is set, and `127.0.0.1:8080`
   otherwise. Production must set `PORT`: Vercel's container runtime defaults to
   port 80, which the distroless non-root user cannot bind. Deployment uses the
@@ -58,8 +62,14 @@ multi-section structure unless explicitly requested.
   connect as the table owner or a role with `BYPASSRLS`.
 - `apps/server/certs/prod-ca-2021.crt` is embedded at compile time; see
   `apps/server/certs/README.md` for its source, fingerprint and expiry.
-- Rust checks without a database are defined only in `make check`; prek hooks
-  and CI call it. Never restate those commands in a workflow.
+- Checks are defined only in make targets: `check-server` (Rust, without a
+  database), `check-client` (Flutter) and `check-db` (database, below). `make
+  check` wraps the first two for local use and prek; CI runs all three as
+  separate parallel jobs. Never restate those commands in a workflow.
+- `apps/client/pubspec.lock` is committed, and `check-client` verifies it with
+  `flutter pub get --enforce-lockfile`. Commit Flutter-generated platform shells
+  and `.metadata`; do not edit generated shell code by hand. Do not pin a Flutter
+  SDK version in the repository or use FVM.
 - Write endpoints consume the rate limit through `RateLimited<Write>` in
   `http/extract.rs`, and `POST /cards/{id}/seen` through `RateLimited<Seen>`;
   reads and `GET /me` are not limited. A request counts against the bucket it
@@ -72,7 +82,7 @@ multi-section structure unless explicitly requested.
   tests with the `db-tests` feature against `TEST_DATABASE_URL` (local Postgres
   by default). That feature is
   declared in `apps/server/Cargo.toml` and enabled only by `make check-db`; never pass
-  `--all-features` to `make check`. CI runs both entry points as separate jobs.
+  `--all-features` to `make check`.
 - CI jobs live in the single `.github/workflows/ci.yml`; add platforms or matrix
   entries there instead of creating new workflow files.
 - CI dependency updates for third-party actions come from Dependabot

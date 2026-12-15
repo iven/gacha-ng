@@ -1,18 +1,19 @@
 # Gacha NG
 
-Gacha rebuilt as a client-server app: a Rust API server, with Flutter desktop
-and Android clients to come. The macOS app is `gacha`, the Tauri app is
-`gacha-tarui`.
+Gacha rebuilt as a client-server app: a Rust API server and a Flutter client
+for desktop and Android. The macOS app is `gacha`, the Tauri app is `gacha-tarui`.
 
 ## Requirements
 
 - Rust stable, 1.97 or newer (`rust-toolchain.toml`, `rust-version`)
+- Flutter stable, for the client (`apps/client`)
 - `prek` for the pre-commit hook
 
 ## Commands
 
 ```
-make check                                   # rustfmt --check, clippy, tests
+make check                                   # rustfmt, clippy, tests, dart format, flutter analyze, flutter test
+cd apps/client && flutter run -d linux       # run the desktop client
 cargo run -p gacha-server --bin gacha-server # start the API server
 cargo run -p gacha-server --bin migrate      # apply migrations
 make image                                   # build the Docker image locally
@@ -36,8 +37,10 @@ variables.
   project's JWKS at `{SUPABASE_URL}/auth/v1/.well-known/jwks.json`, which is
   fetched on demand and cached; tokens must be issued by this project.
 
-Tests and `make check` need neither a database nor network access; the server
-itself requires `DATABASE_URL` and `SUPABASE_URL` to start.
+Rust checks in `make check` need neither a database nor network access. Client
+checks need Flutter stable and fetch pub dependencies on the first run (`flutter
+pub get`); they work offline once the pub and SDK caches are populated. The
+server itself requires `DATABASE_URL` and `SUPABASE_URL` to start.
 
 ## Authenticated requests
 
