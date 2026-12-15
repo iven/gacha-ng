@@ -13,7 +13,8 @@ for desktop and Android. The macOS app is `gacha`, the Tauri app is `gacha-tarui
 
 ```
 make check                                   # rustfmt, clippy, tests, dart format, flutter analyze, flutter test
-cd apps/client && flutter run -d linux       # run the desktop client
+cd apps/client && flutter run -d linux --dart-define-from-file=config/dev.json    # run the desktop client
+cd apps/client && flutter build linux --release --dart-define-from-file=config/prod.json # release build
 cargo run -p gacha-server --bin gacha-server # start the API server
 cargo run -p gacha-server --bin migrate      # apply migrations
 make image                                   # build the Docker image locally
