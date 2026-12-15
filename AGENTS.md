@@ -75,6 +75,8 @@ multi-section structure unless explicitly requested.
   `AppConfig`. Builds pass the matching config file; tests run through
   `make check-client`, which supplies `config/dev.json`. Never put `sb_secret_`
   values in client config.
+- Client HTTP requests go through `lib/network/`'s `ApiClient`; do not create
+  `http.Client` instances in business code. Errors surface as `ApiException`.
 - Write endpoints consume the rate limit through `RateLimited<Write>` in
   `http/extract.rs`, and `POST /cards/{id}/seen` through `RateLimited<Seen>`;
   reads and `GET /me` are not limited. A request counts against the bucket it
