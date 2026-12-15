@@ -1,6 +1,14 @@
-.PHONY: check check-db fmt lint test image
+.PHONY: check check-server check-client check-db fmt lint test image
 
-check: fmt lint test
+check: check-server check-client
+
+check-server: fmt lint test
+
+check-client:
+	cd apps/client && flutter pub get --enforce-lockfile
+	cd apps/client && dart format -o none --set-exit-if-changed .
+	cd apps/client && flutter analyze
+	cd apps/client && flutter test
 
 # The only entry point that enables the `db-tests` feature. Never pass
 # --all-features to `make check`.
