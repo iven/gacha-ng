@@ -130,6 +130,8 @@ pub fn app(state: AppState) -> Router {
             http::card::update_card,
             http::card::delete_card
         ))
+        .routes(routes!(http::card::seen_card))
+        .routes(routes!(http::card::review_card))
         .routes(routes!(
             http::categories::list_categories,
             http::categories::create_category
@@ -138,6 +140,7 @@ pub fn app(state: AppState) -> Router {
             http::categories::rename_category,
             http::categories::delete_category
         ))
+        .routes(routes!(http::reviews::review_queue))
         .split_for_parts();
     let api = Arc::new(api);
 

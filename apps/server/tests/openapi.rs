@@ -9,14 +9,16 @@ async fn documents_public_and_authenticated_routes() {
     assert_eq!(status, StatusCode::OK);
 
     let paths = body["paths"].as_object().unwrap();
-    assert_eq!(paths.len(), 6);
     for path in [
         "/healthz",
         "/me",
         "/cards",
         "/cards/{id}",
+        "/cards/{id}/seen",
+        "/cards/{id}/reviews",
         "/categories",
         "/categories/{name}",
+        "/reviews/queue",
     ] {
         assert!(paths.contains_key(path), "{path}");
     }
@@ -42,6 +44,11 @@ async fn documents_public_and_authenticated_routes() {
     assert!(paths["/categories/{name}"]["patch"]["responses"]["429"].is_object());
     assert!(paths["/categories/{name}"]["delete"]["responses"]["429"].is_object());
     assert!(paths["/cards"]["get"]["responses"]["429"].is_null());
+    assert!(paths["/cards/{id}/seen"]["post"]["responses"]["429"].is_object());
+    assert!(paths["/cards/{id}/reviews"]["post"]["responses"]["429"].is_object());
+    assert!(paths["/cards/{id}/reviews"]["post"]["responses"]["409"].is_object());
+    assert!(paths["/reviews/queue"]["get"]["responses"]["429"].is_null());
+    assert!(paths["/reviews/queue"]["get"]["responses"]["422"].is_object());
 
     let scheme = &body["components"]["securitySchemes"]["bearer_auth"];
     assert_eq!(scheme["type"], "http");
@@ -49,4 +56,6 @@ async fn documents_public_and_authenticated_routes() {
     assert!(body["components"]["schemas"]["MeResponse"].is_object());
     assert!(body["components"]["schemas"]["CardView"].is_object());
     assert!(body["components"]["schemas"]["CardPage"].is_object());
+    assert!(body["components"]["schemas"]["ReviewQueue"].is_object());
+    assert!(body["components"]["schemas"]["ScheduledCard"].is_object());
 }

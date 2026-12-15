@@ -1,12 +1,12 @@
 //! SQL for the card operations.
 
 use sqlx::postgres::PgPool;
-use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
+use super::categories::resolve_for_write;
 use super::{CardPageRow, CardRow, with_timeout};
 use crate::cards::error::CardsError;
-use crate::cards::model::{CategoryName, DEFAULT_CATEGORY, ListCards};
+use crate::cards::model::{CategoryName, ListCards};
 use crate::cards::view::{CardPage, CardView};
 
 /// Inserts a card, creating the default category row when needed.
@@ -191,43 +191,5 @@ pub(crate) async fn delete(pool: &PgPool, user: Uuid, id: Uuid) -> Result<(), Ca
         return Err(CardsError::NotFound);
     }
     tx.commit().await.map_err(CardsError::from_sqlx)?;
-    Ok(())
-}
-
-/// Resolves the category a write targets, creating the default row or checking
-/// that an explicit one exists. Returns the name to store.
-async fn resolve_for_write(
-    tx: &mut Transaction<'_, Postgres>,
-    user: Uuid,
-    category: Option<CategoryName>,
-) -> Result<String, CardsError> {
-    match category {
-        Some(category) if !category.is_default() => {
-            super::categories::resolve(&mut **tx, user, category.as_str())
-                .await
-                .map_err(CardsError::from_sqlx)?
-                .ok_or(CardsError::NotFound)
-        }
-        _ => {
-            ensure_default_category(tx, user).await?;
-            Ok(DEFAULT_CATEGORY.to_owned())
-        }
-    }
-}
-
-/// Inserts the default category row when it does not exist yet.
-async fn ensure_default_category(
-    tx: &mut Transaction<'_, Postgres>,
-    user: Uuid,
-) -> Result<(), CardsError> {
-    sqlx::query(
-        "insert into categories (user_id, name) values ($1, $2)
-         on conflict do nothing",
-    )
-    .bind(user)
-    .bind(DEFAULT_CATEGORY)
-    .execute(&mut **tx)
-    .await
-    .map_err(CardsError::from_sqlx)?;
     Ok(())
 }

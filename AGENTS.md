@@ -26,7 +26,8 @@ multi-section structure unless explicitly requested.
   the endpoint files.
 - Business SQL lives in the bounded context's `repository` module (a single
   file, or a directory once it grows); `db.rs` only builds pools and
-  transactions.
+  transactions. A repository module holds SQL primitives only: orchestration
+  between them stays in the bounded context's own module.
 - `apps/server/src/config/`: everything read from the environment.
 - `apps/server/tests/`: one file per endpoint group, named after it;
   cross-cutting suites such as OpenAPI and rate limiting get their own file.
@@ -59,9 +60,13 @@ multi-section structure unless explicitly requested.
   `apps/server/certs/README.md` for its source, fingerprint and expiry.
 - Rust checks without a database are defined only in `make check`; prek hooks
   and CI call it. Never restate those commands in a workflow.
-- Write endpoints consume the rate limit through `RateLimited` in
-  `http/extract.rs`; reads and `GET /me` are not limited. The fixed one-minute
-  window lives in `rate_limits`, and an over-limit request gets `429` with
+- Write endpoints consume the rate limit through `RateLimited<Write>` in
+  `http/extract.rs`, and `POST /cards/{id}/seen` through `RateLimited<Seen>`;
+  reads and `GET /me` are not limited. A request counts against the bucket it
+  belongs to: `write` is 30 per minute, `seen` 240. Both buckets share one
+  `rate_limits` row per user (still keyed by `user_id`): `write` uses
+  `window_start`/`count`, `seen` uses `seen_window_start`/`seen_count`. The
+  window is one fixed minute, and an over-limit request gets `429` with
   `Retry-After`.
 - Database checks are defined only in `make check-db`, which runs clippy and
   tests with the `db-tests` feature against `TEST_DATABASE_URL` (local Postgres

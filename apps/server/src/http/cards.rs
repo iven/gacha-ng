@@ -12,6 +12,7 @@ use crate::AppState;
 use crate::cards::{CardBody, CardPage, CardView, CardsError, CategoryName, ListCards};
 use crate::error::AppError;
 use crate::http::extract::{AuthUser, JsonBody, QueryArgs, RateLimited};
+use crate::rate_limit::Write;
 
 /// Query parameters of `GET /cards`.
 ///
@@ -90,7 +91,7 @@ pub(crate) async fn list_cards(
 )]
 pub(crate) async fn create_card(
     State(state): State<AppState>,
-    RateLimited(auth): RateLimited,
+    RateLimited { user_id, .. }: RateLimited<Write>,
     JsonBody(body): JsonBody<CreateCard>,
 ) -> Result<impl IntoResponse, AppError> {
     let category = body
@@ -99,10 +100,7 @@ pub(crate) async fn create_card(
         .map(CategoryName::parse)
         .transpose()?;
     let card_body = CardBody::parse(body.body)?;
-    let card = state
-        .cards()
-        .create(auth.user_id, card_body, category)
-        .await?;
+    let card = state.cards().create(user_id, card_body, category).await?;
     let location = format!("/cards/{}", card.id);
     Ok((StatusCode::CREATED, [(LOCATION, location)], Json(card)))
 }
