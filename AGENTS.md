@@ -70,6 +70,11 @@ multi-section structure unless explicitly requested.
   `flutter pub get --enforce-lockfile`. Commit Flutter-generated platform shells
   and `.metadata`; do not edit generated shell code by hand. Do not pin a Flutter
   SDK version in the repository or use FVM.
+- Client configuration is compile-time and public only: `config/dev.json` and
+  `config/prod.json` are passed with `--dart-define-from-file` and read through
+  `AppConfig`. Builds pass the matching config file; tests run through
+  `make check-client`, which supplies `config/dev.json`. Never put `sb_secret_`
+  values in client config.
 - Write endpoints consume the rate limit through `RateLimited<Write>` in
   `http/extract.rs`, and `POST /cards/{id}/seen` through `RateLimited<Seen>`;
   reads and `GET /me` are not limited. A request counts against the bucket it
