@@ -16,12 +16,14 @@ multi-section structure unless explicitly requested.
   and `linux/`, `windows/` and `android/` hold only platform shells. Prefer
   plugins for platform-specific logic.
 - `apps/client/lib/` follows the Flutter architecture skill: `config/` holds
-  app-wide configuration, `data/services/` wraps external APIs, `routing/` holds
-  the router, and `ui/features/<feature>/` groups `views/` and `view_models/`.
-  Tests under `apps/client/test/` mirror `lib/`. `ui` may depend on `data`;
-  `data/services` does not depend on `ui` or `routing`; navigation between
-  features goes through `routing`. Create layer directories only when they hold
-  code.
+  app-wide configuration, `logging/` holds app-wide logging setup and facade,
+  `data/services/` wraps external APIs, `routing/` holds the router, and
+  `ui/features/<feature>/` groups `views/` and `view_models/`. Tests under
+  `apps/client/test/` mirror `lib/`. `ui` may depend on `data`; every layer may
+  depend on `logging`, while `logging` does not depend on `data`, `ui` or
+  `routing`; `data/services` does not depend on `ui` or `routing`; navigation
+  between features goes through `routing`. Create layer directories only when
+  they hold code.
 - Inside a crate's `src/`, the top level holds cross-cutting infrastructure
   (`auth/`, `config/`, `db.rs`, `error.rs`, `http/`). Business code is grouped
   by bounded context into its own module; a capability shared by two contexts
@@ -84,6 +86,11 @@ multi-section structure unless explicitly requested.
   values in client config.
 - Client dependencies and view models are shared through `provider`; do not use
   global singletons.
+- Client logging goes through `AppLogger` in `lib/logging/`; business code must
+  not call `print` or `debugPrint` directly (only the logging output
+  implementation may use `debugPrint` outside debug mode). Logging is configured
+  once in `main()` and is not injected through `provider`; never log credentials,
+  query strings, headers, request or response bodies, or other sensitive data.
 - Client HTTP requests go through `lib/data/services/network/`'s `ApiClient`;
   do not create `http.Client` instances in business code. Errors surface as
   `ApiException`.

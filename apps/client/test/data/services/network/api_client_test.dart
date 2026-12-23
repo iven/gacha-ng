@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gacha/data/services/network/api_client.dart';
 import 'package:gacha/data/services/network/api_exception.dart';
+import 'package:gacha/logging/app_logging.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:logging/logging.dart';
 
 Matcher apiException({
   required ApiExceptionKind kind,
@@ -724,6 +727,176 @@ void main() {
 
       expect(httpClient.closed, isTrue);
     });
+  });
+
+  group('logging', () {
+    late Level originalLevel;
+
+    setUp(() {
+      originalLevel = Logger.root.level;
+    });
+
+    tearDown(() {
+      Logger.root.level = originalLevel;
+    });
+
+    test('logs success and cancellation at debug level', () async {
+      configureAppLogging(debugMode: true);
+      final records = <LogRecord>[];
+      final subscription = Logger.root.onRecord.listen(records.add);
+      addTearDown(subscription.cancel);
+
+      final client = ApiClient(
+        baseUrl: 'https://api.example.test',
+        httpClient: MockClient((request) async {
+          return http.Response(jsonEncode({'ok': true}), 200);
+        }),
+      );
+      expect(await client.get('cards'), {'ok': true});
+
+      final httpClient = _HangingClient();
+      final abort = Completer<void>();
+      final cancelClient = ApiClient(
+        baseUrl: 'https://api.example.test',
+        httpClient: httpClient,
+        timeout: const Duration(seconds: 5),
+      );
+      final future = cancelClient.get('cards', abortTrigger: abort.future);
+      scheduleMicrotask(abort.complete);
+      await expectLater(
+        future,
+        apiException(
+          kind: ApiExceptionKind.cancelled,
+          code: 'cancelled',
+          message: 'Request cancelled',
+        ),
+      );
+      await httpClient.triggerFired.future.timeout(const Duration(seconds: 1));
+
+      expect(records, hasLength(2));
+      expect(records[0].level, Level.FINE);
+      expect(records[0].loggerName, 'ApiClient');
+      expect(records[0].message, 'GET /cards succeeded');
+      expect(records[1].level, Level.FINE);
+      expect(records[1].message, 'GET /cards cancelled');
+    });
+
+    const sensitiveValues = [
+      'secret-path',
+      'secret-fragment',
+      'secret-query',
+      'secret-header',
+      'secret-body',
+      'secret-message',
+    ];
+
+    ApiClient sensitiveFailureClient() {
+      return ApiClient(
+        baseUrl: 'https://api.example.test',
+        httpClient: MockClient((request) async {
+          return http.Response(
+            jsonEncode({
+              'code': 'rate_limited',
+              'message': 'too many secret-message',
+            }),
+            429,
+          );
+        }),
+      );
+    }
+
+    Future<void> sendSensitiveRequest(ApiClient client) async {
+      await expectLater(
+        client.post(
+          '/cards?raw=secret-path#secret-fragment',
+          queryParameters: {'token': 'secret-query'},
+          headers: {'Authorization': 'Bearer secret-header'},
+          body: {'front': 'secret-body'},
+        ),
+        apiException(
+          kind: ApiExceptionKind.server,
+          code: 'rate_limited',
+          statusCode: 429,
+        ),
+      );
+    }
+
+    test('logs failures without status code', () async {
+      configureAppLogging(debugMode: true);
+      final records = <LogRecord>[];
+      final subscription = Logger.root.onRecord.listen(records.add);
+      addTearDown(subscription.cancel);
+
+      final client = ApiClient(
+        baseUrl: 'https://api.example.test',
+        httpClient: _ThrowingClient(
+          http.ClientException('secret-network-error'),
+        ),
+      );
+
+      await expectLater(
+        client.get('cards'),
+        apiException(kind: ApiExceptionKind.network, code: 'network'),
+      );
+
+      expect(records, hasLength(1));
+      final record = records.single;
+      expect(record.level, Level.WARNING);
+      expect(record.message, 'GET /cards failed: network/network');
+      expect(record.error, isNull);
+      expect(record.stackTrace, isNotNull);
+    });
+
+    test(
+      'logs status failures without sensitive request data in debug mode',
+      () async {
+        configureAppLogging(debugMode: true);
+        final records = <LogRecord>[];
+        final subscription = Logger.root.onRecord.listen(records.add);
+        addTearDown(subscription.cancel);
+
+        await sendSensitiveRequest(sensitiveFailureClient());
+
+        expect(records, hasLength(1));
+        final record = records.single;
+        expect(record.level, Level.WARNING);
+        expect(record.loggerName, 'ApiClient');
+        expect(
+          record.message,
+          'POST /cards failed: server/rate_limited (HTTP 429)',
+        );
+        expect(record.error, isNull);
+        expect(record.stackTrace, isNotNull);
+      },
+    );
+
+    test(
+      'prints status failures through debugPrint without sensitive data',
+      () async {
+        final originalDebugPrint = debugPrint;
+        addTearDown(() => debugPrint = originalDebugPrint);
+        final outputs = <String>[];
+        debugPrint = (String? message, {int? wrapWidth}) {
+          outputs.add(message ?? '');
+        };
+        configureAppLogging(debugMode: false);
+
+        await sendSensitiveRequest(sensitiveFailureClient());
+
+        expect(outputs, hasLength(1));
+        final output = outputs.single;
+        expect(
+          output,
+          contains(
+            ' [WARNING] ApiClient: POST /cards failed: '
+            'server/rate_limited (HTTP 429)',
+          ),
+        );
+        for (final secret in sensitiveValues) {
+          expect(output, isNot(contains(secret)));
+        }
+      },
+    );
   });
 
   test('ApiException toString includes kind, code and message', () {
