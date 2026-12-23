@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:gacha/logging/app_logger.dart';
 import 'package:http/http.dart' as http;
 
 import 'api_exception.dart';
@@ -20,6 +21,7 @@ class ApiClient {
   final Duration timeout;
   final String _baseUrl;
   final http.Client _client;
+  final AppLogger _logger = AppLogger('ApiClient');
 
   Future<Object?> get(
     String path, {
@@ -128,12 +130,27 @@ class ApiClient {
 
     final operation = _perform(request, cancellation);
     try {
-      return await Future.any<Object?>([
+      final result = await Future.any<Object?>([
         operation,
         cancellation.abortTrigger.then<Object?>((_) {
           throw cancellation.exception;
         }),
       ]);
+      _logger.debug('$method ${uri.path} succeeded');
+      return result;
+    } on ApiException catch (error, stackTrace) {
+      if (error.kind == ApiExceptionKind.cancelled) {
+        _logger.debug('$method ${uri.path} cancelled');
+      } else {
+        final statusCode = error.statusCode;
+        final statusSuffix = statusCode == null ? '' : ' (HTTP $statusCode)';
+        _logger.warning(
+          '$method ${uri.path} failed: ${error.kind.name}/${error.code}'
+          '$statusSuffix',
+          stackTrace: stackTrace,
+        );
+      }
+      rethrow;
     } finally {
       cancellation.dispose();
     }
