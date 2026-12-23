@@ -7,6 +7,9 @@ for desktop and Android. The macOS app is `gacha`, the Tauri app is `gacha-tarui
 
 - Rust stable, 1.97 or newer (`rust-toolchain.toml`, `rust-version`)
 - Flutter stable, for the client (`apps/client`)
+- On Linux, `libsecret` (development package to build, e.g. `libsecret-1-dev`;
+  runtime package to run, e.g. `libsecret-1-0`) and a running Secret Service
+  keyring (GNOME Keyring or KWallet) are required for the client's secure storage
 - `prek` for the pre-commit hook
 
 ## Commands

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gacha/app.dart';
 import 'package:gacha/config/app_config.dart';
 import 'package:gacha/data/services/network/api_client.dart';
+import 'package:gacha/data/services/storage/local_storage.dart';
 import 'package:gacha/ui/features/home/views/home_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -26,5 +27,6 @@ void main() {
     final context = tester.element(find.byType(HomeView));
     expect(context.read<AppConfig>(), same(config));
     expect(context.read<ApiClient>(), isA<ApiClient>());
+    expect(context.read<LocalStorage>(), isA<LocalStorage>());
   });
 }
