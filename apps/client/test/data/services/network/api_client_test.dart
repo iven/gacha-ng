@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gacha/network/api_client.dart';
-import 'package:gacha/network/api_exception.dart';
+import 'package:gacha/data/services/network/api_client.dart';
+import 'package:gacha/data/services/network/api_exception.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
