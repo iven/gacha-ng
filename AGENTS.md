@@ -17,13 +17,13 @@ multi-section structure unless explicitly requested.
   plugins for platform-specific logic.
 - `apps/client/lib/` follows the Flutter architecture skill: `config/` holds
   app-wide configuration, `logging/` holds app-wide logging setup and facade,
-  `data/services/` wraps external APIs, `routing/` holds the router, and
-  `ui/features/<feature>/` groups `views/` and `view_models/`. Tests under
-  `apps/client/test/` mirror `lib/`. `ui` may depend on `data`; every layer may
-  depend on `logging`, while `logging` does not depend on `data`, `ui` or
-  `routing`; `data/services` does not depend on `ui` or `routing`; navigation
-  between features goes through `routing`. Create layer directories only when
-  they hold code.
+  `data/services/` wraps external APIs and platform storage, `routing/` holds
+  the router, and `ui/features/<feature>/` groups `views/` and `view_models/`.
+  Tests under `apps/client/test/` mirror `lib/`. `ui` may depend on `data`;
+  every layer may depend on `logging`, while `logging` does not depend on
+  `data`, `ui` or `routing`; `data/services` does not depend on `ui` or
+  `routing`; navigation between features goes through `routing`. Create layer
+  directories only when they hold code.
 - Inside a crate's `src/`, the top level holds cross-cutting infrastructure
   (`auth/`, `config/`, `db.rs`, `error.rs`, `http/`). Business code is grouped
   by bounded context into its own module; a capability shared by two contexts
@@ -94,6 +94,10 @@ multi-section structure unless explicitly requested.
 - Client HTTP requests go through `lib/data/services/network/`'s `ApiClient`;
   do not create `http.Client` instances in business code. Errors surface as
   `ApiException`.
+- Client local storage goes through `LocalStorage` in
+  `lib/data/services/storage/`; do not use storage plugins directly. Session
+  credentials and other secrets belong only in `secure`; `preferences` is not
+  encrypted. Never log stored values.
 - Write endpoints consume the rate limit through `RateLimited<Write>` in
   `http/extract.rs`, and `POST /cards/{id}/seen` through `RateLimited<Seen>`;
   reads and `GET /me` are not limited. A request counts against the bucket it

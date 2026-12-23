@@ -1,5 +1,8 @@
 import 'package:gacha/config/app_config.dart';
 import 'package:gacha/data/services/network/api_client.dart';
+import 'package:gacha/data/services/storage/local_storage.dart';
+import 'package:gacha/data/services/storage/preferences_key_value_store.dart';
+import 'package:gacha/data/services/storage/secure_key_value_store.dart';
 import 'package:gacha/routing/router.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +41,12 @@ class _GachaAppState extends State<GachaApp> {
           create: (context) =>
               ApiClient(baseUrl: context.read<AppConfig>().apiBaseUrl),
           dispose: (_, client) => client.close(),
+        ),
+        Provider<LocalStorage>(
+          create: (_) => LocalStorage(
+            secure: SecureKeyValueStore(),
+            preferences: PreferencesKeyValueStore(),
+          ),
         ),
       ],
       child: MaterialApp.router(routerConfig: _router),
