@@ -11,6 +11,9 @@ for desktop and Android. The macOS app is `gacha`, the Tauri app is `gacha-tarui
   runtime package to run, e.g. `libsecret-1-0`) and a running Secret Service
   keyring (GNOME Keyring or KWallet) are required for the client's secure storage
 - `prek` for the pre-commit hook
+- Optional: kache 2.5.1+ for local Rust build caching across worktrees
+  (install with matching kache-engine and set up per
+  https://github.com/kunobi-ninja/kache#install); builds work without it
 
 ## Commands
 
