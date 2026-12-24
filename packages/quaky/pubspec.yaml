@@ -1,4 +1,5 @@
 name: quaky
+resolution: workspace
 description: "Drop-down top window host for Flutter desktop."
 version: 0.0.1
 publish_to: none
