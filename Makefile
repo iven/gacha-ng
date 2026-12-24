@@ -1,14 +1,20 @@
-.PHONY: check check-server check-client check-db fmt lint test image
+.PHONY: check check-server check-client check-quaky check-db fmt lint test image
 
 check: check-server check-client
 
 check-server: fmt lint test
 
-check-client:
+check-client: check-quaky
 	cd apps/client && flutter pub get --enforce-lockfile
 	cd apps/client && dart format -o none --set-exit-if-changed .
 	cd apps/client && flutter analyze
 	cd apps/client && flutter test --dart-define-from-file=config/dev.json
+
+check-quaky:
+	cd packages/quaky && flutter pub get
+	cd packages/quaky && dart format -o none --set-exit-if-changed .
+	cd packages/quaky && flutter analyze
+	cd packages/quaky && flutter test
 
 # The only entry point that enables the `db-tests` feature. Never pass
 # --all-features to `make check`.

@@ -8,3 +8,7 @@ updates:
     directory: "/apps/client"
     schedule:
       interval: "monthly"
+  - package-ecosystem: "pub"
+    directory: "/packages/quaky"
+    schedule:
+      interval: "monthly"

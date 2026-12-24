@@ -12,6 +12,9 @@ multi-section structure unless explicitly requested.
 ## Where code goes
 
 - `apps/` groups deliverables: `server` and `client` now, `cli` later.
+- `packages/` holds Flutter packages shared within the repo (`quaky` now);
+  `apps/` may depend on `packages/`, while `packages/` must not depend on
+  `apps/` or business code.
 - `apps/client/` is one Flutter project: Dart code lives in the shared `lib/`,
   and `linux/`, `windows/` and `android/` hold only platform shells. Prefer
   plugins for platform-specific logic.
@@ -58,7 +61,8 @@ multi-section structure unless explicitly requested.
 - Logging uses the `tracing` macros; never `println!`.
 - Run `make check` before reporting a change. It runs `check-server` (Rust
   format check, lints and tests) and `check-client` (Dart format, analyzer and
-  tests); it does not build artifacts.
+  tests for `apps/client`, plus `check-quaky` for `packages/quaky`); it does not
+  build artifacts.
 - The server binds `0.0.0.0:$PORT` when `PORT` is set, and `127.0.0.1:8080`
   otherwise. Production must set `PORT`: Vercel's container runtime defaults to
   port 80, which the distroless non-root user cannot bind. Deployment uses the
@@ -72,7 +76,8 @@ multi-section structure unless explicitly requested.
 - `apps/server/certs/prod-ca-2021.crt` is embedded at compile time; see
   `apps/server/certs/README.md` for its source, fingerprint and expiry.
 - Checks are defined only in make targets: `check-server` (Rust, without a
-  database), `check-client` (Flutter) and `check-db` (database, below). `make
+  database), `check-client` (Flutter; runs `check-quaky` for packages) and
+  `check-db` (database, below). `make
   check` wraps the first two for local use and prek; CI runs all three as
   separate parallel jobs. Never restate those commands in a workflow.
 - `apps/client/pubspec.lock` is committed, and `check-client` verifies it with
