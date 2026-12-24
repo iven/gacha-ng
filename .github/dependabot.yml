@@ -5,10 +5,6 @@ updates:
     schedule:
       interval: "monthly"
   - package-ecosystem: "pub"
-    directory: "/apps/client"
-    schedule:
-      interval: "monthly"
-  - package-ecosystem: "pub"
-    directory: "/packages/quaky"
+    directory: "/"
     schedule:
       interval: "monthly"

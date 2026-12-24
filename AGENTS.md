@@ -80,8 +80,10 @@ multi-section structure unless explicitly requested.
   `check-db` (database, below). `make
   check` wraps the first two for local use and prek; CI runs all three as
   separate parallel jobs. Never restate those commands in a workflow.
-- `apps/client/pubspec.lock` is committed, and `check-client` verifies it with
-  `flutter pub get --enforce-lockfile`. Commit Flutter-generated platform shells
+- Dart uses pub workspaces; the root `pubspec.lock` is committed, and
+  `check-quaky` verifies it with `flutter pub get --enforce-lockfile` at the
+  repository root (`check-client` runs `check-quaky` first). Commit
+  Flutter-generated platform shells
   and `.metadata`; do not edit generated shell code by hand. Do not pin a Flutter
   SDK version in the repository or use FVM.
 - Client configuration is compile-time and public only: `config/dev.json` and

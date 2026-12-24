@@ -1,0 +1,9 @@
+name: gacha_ng
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+
+workspace:
+  - apps/client
+  - packages/quaky
