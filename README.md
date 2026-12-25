@@ -7,6 +7,8 @@ for desktop and Android. The macOS app is `gacha`, the Tauri app is `gacha-tarui
 
 - Rust stable, 1.97 or newer (`rust-toolchain.toml`, `rust-version`)
 - Flutter stable, for the client (`apps/client`)
+- On Linux, the Flutter desktop client needs GTK 3, X11 and Xi development
+  packages (`libgtk-3-dev`, `libx11-dev`, `libxi-dev`)
 - On Linux, `libsecret` (development package to build, e.g. `libsecret-1-dev`;
   runtime package to run, e.g. `libsecret-1-0`) and a running Secret Service
   keyring (GNOME Keyring or KWallet) are required for the client's secure storage
@@ -19,7 +21,7 @@ for desktop and Android. The macOS app is `gacha`, the Tauri app is `gacha-tarui
 
 ```
 make check                                   # rustfmt, clippy, tests, dart format, flutter analyze, flutter test
-cd apps/client && flutter run -d linux --dart-define-from-file=config/dev.json    # run the desktop client
+cd apps/client && GDK_BACKEND=x11 flutter run -d linux --dart-define-from-file=config/dev.json    # run the desktop client
 cd apps/client && flutter build linux --release --dart-define-from-file=config/prod.json # release build
 cargo run -p gacha-server --bin gacha-server # start the API server
 cargo run -p gacha-server --bin migrate      # apply migrations
