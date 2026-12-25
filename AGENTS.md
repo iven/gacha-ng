@@ -17,7 +17,8 @@ multi-section structure unless explicitly requested.
   `apps/` or business code.
 - `apps/client/` is one Flutter project: Dart code lives in the shared `lib/`,
   and `linux/`, `windows/` and `android/` hold only platform shells. Prefer
-  plugins for platform-specific logic.
+  plugins for platform-specific logic. `apps/client/tool/` holds client build
+  and development tool scripts.
 - `apps/client/lib/` follows the Flutter architecture skill: `config/` holds
   app-wide configuration, `logging/` holds app-wide logging setup and facade,
   `data/services/` wraps external APIs and platform storage, `routing/` holds
@@ -80,6 +81,11 @@ multi-section structure unless explicitly requested.
   `check-db` (database, below). `make
   check` wraps the first two for local use and prek; CI runs all three as
   separate parallel jobs. Never restate those commands in a workflow.
+  The `build-client-windows-debug` and `build-client-windows-kernel` targets
+  build artifacts; none is a check or part of `make check`. The Windows build
+  workflow runs on manual `workflow_dispatch` and calls
+  `build-client-windows-debug`; `build-client-windows-kernel` builds the Dart
+  kernel on Linux.
 - Dart uses pub workspaces; the root `pubspec.lock` is committed, and
   `check-quaky` verifies it with `flutter pub get --enforce-lockfile` at the
   repository root (`check-client` runs `check-quaky` first). Commit
@@ -118,8 +124,11 @@ multi-section structure unless explicitly requested.
   by default). That feature is
   declared in `apps/server/Cargo.toml` and enabled only by `make check-db`; never pass
   `--all-features` to `make check`.
-- CI jobs live in the single `.github/workflows/ci.yml`; add platforms or matrix
-  entries there instead of creating new workflow files.
+- CI check jobs live in the single `.github/workflows/ci.yml`; add platforms or
+  matrix entries there instead of creating new workflow files. Artifact-build
+  workflows are separate and registered here: `.github/workflows/build-windows.yml`
+  is dispatched manually and builds the Windows debug shell artifact
+  (`gacha-windows-x64-debug`).
 - CI dependency updates for third-party actions come from Dependabot
   (`.github/dependabot.yml`); do not bump pinned SHAs by hand.
 - `Cargo.lock` is committed. Dependency versions live in the root

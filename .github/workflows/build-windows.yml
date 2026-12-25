@@ -1,0 +1,62 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      flutter_version:
+        description: 'Flutter version to build with; empty uses the stable channel'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 'Copy repository to C:'
+        shell: pwsh
+        run: |
+          robocopy "$env:GITHUB_WORKSPACE" "C:\gacha-build" /E /XD .git /NFL /NDL /NJH /NJS /NP
+          if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
+          exit 0
+      - name: Install Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc  # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ inputs.flutter_version }}
+          pub-cache: true
+      - name: Install make
+        run: choco install make --version=4.4.1 -y --no-progress
+      - name: Build debug client
+        working-directory: C:\gacha-build
+        run: make build-client-windows-debug
+      - name: Copy debug CRT DLLs
+        working-directory: C:\gacha-build
+        shell: pwsh
+        run: ./apps/client/tool/windows/copy_debug_crt.ps1
+      - name: Write debug version file
+        working-directory: C:\gacha-build
+        shell: pwsh
+        run: ./apps/client/tool/windows/write_debug_version.ps1
+      - name: Verify debug client artifact
+        working-directory: C:\gacha-build
+        shell: pwsh
+        run: ./apps/client/tool/windows/verify_debug_artifact.ps1
+      - name: Upload Windows debug client artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: gacha-windows-x64-debug
+          path: 'C:\gacha-build\apps\client\build\windows\x64\runner\Debug\'
+          retention-days: 7
+          if-no-files-found: error
