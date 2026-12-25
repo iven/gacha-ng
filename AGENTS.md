@@ -83,9 +83,10 @@ multi-section structure unless explicitly requested.
   separate parallel jobs. Never restate those commands in a workflow.
   The `build-client-windows`, `build-client-windows-debug` and
   `build-client-windows-kernel` targets build artifacts; none is a check or
-  part of `make check`. The Windows build workflow calls `build-client-windows`
-  always and `build-client-windows-debug` only on `workflow_dispatch`;
-  `build-client-windows-kernel` builds the Dart kernel on Linux.
+  part of `make check`. The Windows build workflow runs on manual
+  `workflow_dispatch` and calls `build-client-windows` and
+  `build-client-windows-debug`; `build-client-windows-kernel` builds the Dart
+  kernel on Linux.
 - Dart uses pub workspaces; the root `pubspec.lock` is committed, and
   `check-quaky` verifies it with `flutter pub get --enforce-lockfile` at the
   repository root (`check-client` runs `check-quaky` first). Commit
@@ -127,8 +128,8 @@ multi-section structure unless explicitly requested.
 - CI check jobs live in the single `.github/workflows/ci.yml`; add platforms or
   matrix entries there instead of creating new workflow files. Artifact-build
   workflows are separate and registered here: `.github/workflows/build-windows.yml`
-  builds the Windows client release artifact (`gacha-windows-x64`) always and
-  the debug shell artifact (`gacha-windows-x64-debug`) on `workflow_dispatch`.
+  is dispatched manually and builds the Windows client release artifact
+  (`gacha-windows-x64`) and debug shell artifact (`gacha-windows-x64-debug`).
 - CI dependency updates for third-party actions come from Dependabot
   (`.github/dependabot.yml`); do not bump pinned SHAs by hand.
 - `Cargo.lock` is committed. Dependency versions live in the root

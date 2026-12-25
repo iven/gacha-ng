@@ -16,9 +16,9 @@ check-quaky:
 	cd packages/quaky && flutter test
 
 # These targets are not checks and not part of `make check`.
-# build-client-windows builds the Windows release artifact, called by the
-# Windows build workflow. build-client-windows-debug builds the debug shell,
-# called by the Windows build workflow only on workflow_dispatch.
+# build-client-windows builds the Windows release artifact and
+# build-client-windows-debug builds the debug shell; the Windows build workflow
+# runs both on manual workflow_dispatch.
 # build-client-windows-kernel builds the Dart kernel for the debug shell on
 # Linux.
 build-client-windows:

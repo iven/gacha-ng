@@ -1,14 +1,6 @@
 name: Build Windows
 
 on:
-  pull_request:
-    paths:
-      - 'apps/client/**'
-      - 'packages/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
-      - 'Makefile'
-      - '.github/workflows/build-windows.yml'
   workflow_dispatch:
     inputs:
       flutter_version:
@@ -28,7 +20,6 @@ jobs:
   build-windows:
     runs-on: windows-2022
     timeout-minutes: 30
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -59,11 +50,9 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - name: Build debug client
-        if: github.event_name == 'workflow_dispatch'
         working-directory: C:\gacha-build
         run: make build-client-windows-debug
       - name: Copy debug CRT DLLs
-        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -135,7 +124,6 @@ jobs:
           }
           Copy-Item -Path $ucrtDll -Destination $debugDir -Force
       - name: Write debug version file
-        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -159,7 +147,6 @@ jobs:
           $content = "flutterVersion=$flutterVersion`nengineRevision=$engineRevision`n"
           [System.IO.File]::WriteAllText($versionFile, $content, [System.Text.UTF8Encoding]::new($false))
       - name: Verify debug client artifact
-        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -184,7 +171,6 @@ jobs:
             exit 1
           }
       - name: Upload Windows debug client artifact
-        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: gacha-windows-x64-debug
