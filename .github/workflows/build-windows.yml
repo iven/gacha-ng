@@ -35,7 +35,6 @@ jobs:
         with:
           channel: stable
           flutter-version: ${{ inputs.flutter_version }}
-          cache: true
           pub-cache: true
       - name: Install make
         run: choco install make --version=4.4.1 -y --no-progress
