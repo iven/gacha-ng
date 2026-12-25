@@ -1,4 +1,4 @@
-.PHONY: check check-server check-client check-quaky build-client-windows check-db fmt lint test image
+.PHONY: check check-server check-client check-quaky build-client-windows build-client-windows-debug build-client-windows-kernel check-db fmt lint test image
 
 check: check-server check-client
 
@@ -15,11 +15,23 @@ check-quaky:
 	cd packages/quaky && flutter analyze
 	cd packages/quaky && flutter test
 
-# Not a check and not part of `make check`: builds the Windows client artifact
-# for the Windows build workflow.
+# These targets are not checks and not part of `make check`.
+# build-client-windows builds the Windows release artifact, called by the
+# Windows build workflow. build-client-windows-debug builds the debug shell,
+# called by the Windows build workflow only on workflow_dispatch.
+# build-client-windows-kernel builds the Dart kernel for the debug shell on
+# Linux.
 build-client-windows:
 	flutter pub get --enforce-lockfile
 	cd apps/client && flutter build windows --release --dart-define-from-file=config/prod.json
+
+build-client-windows-debug:
+	flutter pub get --enforce-lockfile
+	cd apps/client && flutter build windows --debug --dart-define-from-file=config/prod.json
+
+build-client-windows-kernel:
+	flutter pub get --enforce-lockfile
+	cd apps/client && dart run tool/build_windows_kernel.dart
 
 # The only entry point that enables the `db-tests` feature. Never pass
 # --all-features to `make check`.

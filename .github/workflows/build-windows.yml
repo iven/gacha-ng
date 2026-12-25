@@ -10,6 +10,12 @@ on:
       - 'Makefile'
       - '.github/workflows/build-windows.yml'
   workflow_dispatch:
+    inputs:
+      flutter_version:
+        description: 'Flutter version to build with; empty uses the stable channel'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -37,6 +43,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc  # v2.24.0
         with:
           channel: stable
+          flutter-version: ${{ inputs.flutter_version }}
           cache: true
           pub-cache: true
       - name: Install make
@@ -49,5 +56,138 @@ jobs:
         with:
           name: gacha-windows-x64
           path: 'C:\gacha-build\apps\client\build\windows\x64\runner\Release\'
+          retention-days: 7
+          if-no-files-found: error
+      - name: Build debug client
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: C:\gacha-build
+        run: make build-client-windows-debug
+      - name: Copy debug CRT DLLs
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $debugDir = 'C:\gacha-build\apps\client\build\windows\x64\runner\Debug'
+          if (-not (Test-Path $debugDir)) {
+            Write-Error "Debug output directory not found: $debugDir"
+            exit 1
+          }
+
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (-not (Test-Path $vswhere)) {
+            Write-Error "vswhere not found: $vswhere"
+            exit 1
+          }
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($vsPath)) {
+            Write-Error 'Visual Studio installation not found via vswhere'
+            exit 1
+          }
+
+          $redistRoot = Join-Path $vsPath 'VC\Redist\MSVC'
+          $searchedCrt = @($redistRoot)
+          $debugCrtDir = $null
+          if (Test-Path $redistRoot) {
+            $versions = Get-ChildItem -Path $redistRoot -Directory |
+              Where-Object { $_.Name -match '^\d+(\.\d+)+$' } |
+              Sort-Object { [version]$_.Name } -Descending
+            foreach ($versionDir in $versions) {
+              $candidate = Join-Path $versionDir.FullName 'debug_nonredist\x64\Microsoft.VC143.DebugCRT'
+              $searchedCrt += $candidate
+              if (Test-Path $candidate) {
+                $debugCrtDir = $candidate
+                break
+              }
+            }
+          }
+          if (-not $debugCrtDir) {
+            Write-Error ("Debug CRT directory not found. Searched:`n" + ($searchedCrt -join "`n"))
+            exit 1
+          }
+          foreach ($dllName in @('vcruntime140d.dll', 'vcruntime140_1d.dll', 'msvcp140d.dll')) {
+            $dllPath = Join-Path $debugCrtDir $dllName
+            if (-not (Test-Path $dllPath)) {
+              Write-Error "Required debug CRT DLL not found: $dllPath"
+              exit 1
+            }
+          }
+          Copy-Item -Path (Join-Path $debugCrtDir '*.dll') -Destination $debugDir -Force
+
+          $kitBinRoot = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $searchedUcrt = @($kitBinRoot)
+          $ucrtDll = $null
+          if (Test-Path $kitBinRoot) {
+            $kitVersions = Get-ChildItem -Path $kitBinRoot -Directory |
+              Where-Object { $_.Name -match '^\d+(\.\d+)+$' } |
+              Sort-Object { [version]$_.Name } -Descending
+            foreach ($kitDir in $kitVersions) {
+              $candidate = Join-Path $kitDir.FullName 'x64\ucrt\ucrtbased.dll'
+              $searchedUcrt += $candidate
+              if (Test-Path $candidate) {
+                $ucrtDll = $candidate
+                break
+              }
+            }
+          }
+          if (-not $ucrtDll) {
+            Write-Error ("ucrtbased.dll not found. Searched:`n" + ($searchedUcrt -join "`n"))
+            exit 1
+          }
+          Copy-Item -Path $ucrtDll -Destination $debugDir -Force
+      - name: Write debug version file
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $output = & flutter --version --machine
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "flutter --version --machine exited with code $LASTEXITCODE"
+            exit 1
+          }
+          $info = ($output -join "`n") | ConvertFrom-Json
+          $flutterVersion = [string]$info.flutterVersion
+          $engineRevision = [string]$info.engineRevision
+          if ([string]::IsNullOrWhiteSpace($flutterVersion) -or [string]::IsNullOrWhiteSpace($engineRevision)) {
+            Write-Error 'flutter --version --machine is missing flutterVersion or engineRevision'
+            exit 1
+          }
+          if ($flutterVersion -match '[\x00-\x1F\x7F]' -or $engineRevision -match '[\x00-\x1F\x7F]') {
+            Write-Error 'flutter --version --machine returned control characters'
+            exit 1
+          }
+          $versionFile = 'C:\gacha-build\apps\client\build\windows\x64\runner\Debug\flutter-version.txt'
+          $content = "flutterVersion=$flutterVersion`nengineRevision=$engineRevision`n"
+          [System.IO.File]::WriteAllText($versionFile, $content, [System.Text.UTF8Encoding]::new($false))
+      - name: Verify debug client artifact
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $debugDir = 'C:\gacha-build\apps\client\build\windows\x64\runner\Debug'
+          $required = @(
+            'gacha.exe',
+            'data\flutter_assets\kernel_blob.bin',
+            'flutter-version.txt',
+            'vcruntime140d.dll',
+            'msvcp140d.dll',
+            'ucrtbased.dll'
+          )
+          $missing = @()
+          foreach ($item in $required) {
+            $path = Join-Path $debugDir $item
+            if (-not (Test-Path $path)) {
+              $missing += $path
+            }
+          }
+          if ($missing.Count -gt 0) {
+            Write-Error ("Missing debug artifact files:`n" + ($missing -join "`n"))
+            exit 1
+          }
+      - name: Upload Windows debug client artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: gacha-windows-x64-debug
+          path: 'C:\gacha-build\apps\client\build\windows\x64\runner\Debug\'
           retention-days: 7
           if-no-files-found: error
