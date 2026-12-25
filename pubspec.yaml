@@ -7,3 +7,8 @@ environment:
 workspace:
   - apps/client
   - packages/quaky
+
+hooks:
+  user_defines:
+    cnativeapi:
+      skip_platforms: [android]
