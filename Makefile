@@ -26,7 +26,7 @@ build-client-windows-debug:
 
 build-client-windows-kernel:
 	flutter pub get --enforce-lockfile
-	cd apps/client && dart run tool/build_windows_kernel.dart
+	cd apps/client && dart run tool/windows/build_windows_kernel.dart
 
 # The only entry point that enables the `db-tests` feature. Never pass
 # --all-features to `make check`.
