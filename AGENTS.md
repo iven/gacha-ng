@@ -80,6 +80,8 @@ multi-section structure unless explicitly requested.
   `check-db` (database, below). `make
   check` wraps the first two for local use and prek; CI runs all three as
   separate parallel jobs. Never restate those commands in a workflow.
+  `build-client-windows` is the Windows artifact build target, not a check and
+  not part of `make check`; the Windows build workflow calls it.
 - Dart uses pub workspaces; the root `pubspec.lock` is committed, and
   `check-quaky` verifies it with `flutter pub get --enforce-lockfile` at the
   repository root (`check-client` runs `check-quaky` first). Commit
@@ -118,8 +120,10 @@ multi-section structure unless explicitly requested.
   by default). That feature is
   declared in `apps/server/Cargo.toml` and enabled only by `make check-db`; never pass
   `--all-features` to `make check`.
-- CI jobs live in the single `.github/workflows/ci.yml`; add platforms or matrix
-  entries there instead of creating new workflow files.
+- CI check jobs live in the single `.github/workflows/ci.yml`; add platforms or
+  matrix entries there instead of creating new workflow files. Artifact-build
+  workflows are separate and registered here: `.github/workflows/build-windows.yml`
+  builds the Windows client artifact.
 - CI dependency updates for third-party actions come from Dependabot
   (`.github/dependabot.yml`); do not bump pinned SHAs by hand.
 - `Cargo.lock` is committed. Dependency versions live in the root

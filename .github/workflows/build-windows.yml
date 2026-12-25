@@ -1,0 +1,53 @@
+name: Build Windows
+
+on:
+  pull_request:
+    paths:
+      - 'apps/client/**'
+      - 'packages/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'Makefile'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 'Copy repository to C:'
+        shell: pwsh
+        run: |
+          robocopy "$env:GITHUB_WORKSPACE" "C:\gacha-build" /E /XD .git /NFL /NDL /NJH /NJS /NP
+          if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
+          exit 0
+      - name: Install Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc  # v2.24.0
+        with:
+          channel: stable
+          cache: true
+          pub-cache: true
+      - name: Install make
+        run: choco install make --version=4.4.1 -y --no-progress
+      - name: Build client
+        working-directory: C:\gacha-build
+        run: make build-client-windows
+      - name: Upload Windows client artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: gacha-windows-x64
+          path: 'C:\gacha-build\apps\client\build\windows\x64\runner\Release\'
+          retention-days: 7
+          if-no-files-found: error

@@ -1,4 +1,4 @@
-.PHONY: check check-server check-client check-quaky check-db fmt lint test image
+.PHONY: check check-server check-client check-quaky build-client-windows check-db fmt lint test image
 
 check: check-server check-client
 
@@ -14,6 +14,12 @@ check-quaky:
 	cd packages/quaky && dart format -o none --set-exit-if-changed .
 	cd packages/quaky && flutter analyze
 	cd packages/quaky && flutter test
+
+# Not a check and not part of `make check`: builds the Windows client artifact
+# for the Windows build workflow.
+build-client-windows:
+	flutter pub get --enforce-lockfile
+	cd apps/client && flutter build windows --release --dart-define-from-file=config/prod.json
 
 # The only entry point that enables the `db-tests` feature. Never pass
 # --all-features to `make check`.
