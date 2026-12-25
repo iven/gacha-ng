@@ -38,6 +38,11 @@ jobs:
           channel: stable
           cache: true
           pub-cache: true
+      - name: Cache native build hooks
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .dart_tool/hooks_runner
+          key: native-hooks-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.lock', 'pubspec.yaml', 'apps/client/pubspec.yaml', 'packages/quaky/pubspec.yaml') }}
       - name: Install Linux build dependencies
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-3-dev libx11-dev libxi-dev
       - name: Check client
