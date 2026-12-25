@@ -1,4 +1,4 @@
-.PHONY: check check-server check-client check-quaky build-client-windows build-client-windows-debug build-client-windows-kernel check-db fmt lint test image
+.PHONY: check check-server check-client check-quaky build-client-windows-debug build-client-windows-kernel check-db fmt lint test image
 
 check: check-server check-client
 
@@ -16,15 +16,10 @@ check-quaky:
 	cd packages/quaky && flutter test
 
 # These targets are not checks and not part of `make check`.
-# build-client-windows builds the Windows release artifact and
-# build-client-windows-debug builds the debug shell; the Windows build workflow
-# runs both on manual workflow_dispatch.
+# build-client-windows-debug builds the Windows debug shell; the Windows build
+# workflow runs it on manual workflow_dispatch.
 # build-client-windows-kernel builds the Dart kernel for the debug shell on
 # Linux.
-build-client-windows:
-	flutter pub get --enforce-lockfile
-	cd apps/client && flutter build windows --release --dart-define-from-file=config/prod.json
-
 build-client-windows-debug:
 	flutter pub get --enforce-lockfile
 	cd apps/client && flutter build windows --debug --dart-define-from-file=config/prod.json

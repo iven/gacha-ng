@@ -81,10 +81,9 @@ multi-section structure unless explicitly requested.
   `check-db` (database, below). `make
   check` wraps the first two for local use and prek; CI runs all three as
   separate parallel jobs. Never restate those commands in a workflow.
-  The `build-client-windows`, `build-client-windows-debug` and
-  `build-client-windows-kernel` targets build artifacts; none is a check or
-  part of `make check`. The Windows build workflow runs on manual
-  `workflow_dispatch` and calls `build-client-windows` and
+  The `build-client-windows-debug` and `build-client-windows-kernel` targets
+  build artifacts; none is a check or part of `make check`. The Windows build
+  workflow runs on manual `workflow_dispatch` and calls
   `build-client-windows-debug`; `build-client-windows-kernel` builds the Dart
   kernel on Linux.
 - Dart uses pub workspaces; the root `pubspec.lock` is committed, and
@@ -128,8 +127,8 @@ multi-section structure unless explicitly requested.
 - CI check jobs live in the single `.github/workflows/ci.yml`; add platforms or
   matrix entries there instead of creating new workflow files. Artifact-build
   workflows are separate and registered here: `.github/workflows/build-windows.yml`
-  is dispatched manually and builds the Windows client release artifact
-  (`gacha-windows-x64`) and debug shell artifact (`gacha-windows-x64-debug`).
+  is dispatched manually and builds the Windows debug shell artifact
+  (`gacha-windows-x64-debug`).
 - CI dependency updates for third-party actions come from Dependabot
   (`.github/dependabot.yml`); do not bump pinned SHAs by hand.
 - `Cargo.lock` is committed. Dependency versions live in the root
