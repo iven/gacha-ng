@@ -5,6 +5,7 @@ import 'package:gacha/logging/app_logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:quaky/quaky.dart';
 
+// Top bar window dimensions.
 const _barWindowSize = Size(360, 32);
 
 void main() {
