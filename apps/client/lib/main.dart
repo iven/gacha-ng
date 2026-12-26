@@ -5,13 +5,14 @@ import 'package:gacha/logging/app_logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:quaky/quaky.dart';
 
-const _initialWindowSize = Size(360, 32);
+// Top bar window dimensions.
+const _barWindowSize = Size(360, 32);
 
 void main() {
   configureAppLogging();
   AppLogger('main').info('Starting Gacha');
   if (QuakyWindowHost.isSupported) {
-    QuakyWindowHost(size: _initialWindowSize).show();
+    QuakyWindowHost(size: _barWindowSize).show();
   }
   runApp(GachaApp(config: AppConfig.current));
 }
