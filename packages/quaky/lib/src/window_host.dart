@@ -55,15 +55,19 @@ class QuakyWindowHost {
     );
 
     window.hide();
+    // Size constraints must be active before bounds are applied. Setting them
+    // registers nativeapi's WM_GETMINMAXINFO handler asynchronously on the window
+    // owner thread; setFrameless runs synchronously on that thread and acts as a
+    // barrier so the handler is installed before bounds. GTK also needs fixed size
+    // hints before the window is mapped.
+    window.minimumSize = size.toNative();
+    window.maximumSize = size.toNative();
     if (!window.setFrameless(true)) {
       throw StateError('Failed to set frameless window.');
     }
     window.hasShadow = false;
     window.isVisibleInTaskbar = false;
     window.bounds = bounds.toNative();
-    // Fixed size hints avoid GTK locking a pre-map default size.
-    window.minimumSize = size.toNative();
-    window.maximumSize = size.toNative();
     window.show();
     // X11 window managers may ignore keep-above before the window is mapped.
     window.isAlwaysOnTop = true;
