@@ -1,12 +1,13 @@
 import 'dart:ui';
 
 const Size _defaultExpandedWindowSize = Size(360, 480);
+const Size _defaultCollapsedWindowSize = Size(360, 1);
 
 class WindowGeometry {
-  const WindowGeometry({required this.expanded, this.collapsed});
+  const WindowGeometry({required this.expanded, required this.collapsed});
 
   final Rect expanded;
-  final Rect? collapsed;
+  final Rect collapsed;
 }
 
 Rect topCenterBounds({required Size windowSize, required Rect displayBounds}) {
@@ -39,7 +40,13 @@ WindowGeometry resolveWindowGeometry({
     displayBounds: displayBounds,
   );
   if (notchSize == null) {
-    return WindowGeometry(expanded: expanded);
+    return WindowGeometry(
+      expanded: expanded,
+      collapsed: topCenterBounds(
+        windowSize: _defaultCollapsedWindowSize,
+        displayBounds: displayBounds,
+      ),
+    );
   }
   if (!notchSize.width.isFinite ||
       notchSize.width <= 0 ||

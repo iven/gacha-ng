@@ -53,13 +53,13 @@ void main() {
   });
 
   group('resolveWindowGeometry', () {
-    test('leaves the collapsed window empty without a notch', () {
+    test('uses the default collapsed size without a notch', () {
       final geometry = resolveWindowGeometry(
         displayBounds: const Rect.fromLTWH(0, 0, 1920, 1080),
       );
 
       expect(geometry.expanded, const Rect.fromLTWH(780, 0, 360, 480));
-      expect(geometry.collapsed, isNull);
+      expect(geometry.collapsed, const Rect.fromLTWH(780, 0, 360, 1));
     });
 
     test(
