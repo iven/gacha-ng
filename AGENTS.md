@@ -64,6 +64,10 @@ multi-section structure unless explicitly requested.
   format check, lints and tests) and `check-client` (Dart format, analyzer and
   tests for `apps/client`, plus `check-quaky` for `packages/quaky`); it does not
   build artifacts.
+- `make check-client` and `make run-client` read and write the local hooks cache
+  under `.git/gacha-hooks-cache/`, saved after `flutter test` succeeds or when
+  `flutter run` exits. The cache is safe to delete and is rebuilt on the next
+  build; run `make prime-hooks-cache` before bare `flutter` commands to reuse it.
 - The server binds `0.0.0.0:$PORT` when `PORT` is set, and `127.0.0.1:8080`
   otherwise. Production must set `PORT`: Vercel's container runtime defaults to
   port 80, which the distroless non-root user cannot bind. Deployment uses the
