@@ -6,25 +6,25 @@ import 'package:window_manager/window_manager.dart';
 
 import 'window_bounds.dart';
 
-class QuakyWindowHost {
-  QuakyWindowHost({required this.size}) {
-    if (!size.width.isFinite ||
-        size.width <= 0 ||
-        !size.height.isFinite ||
-        size.height <= 0) {
-      throw ArgumentError.value(
-        size,
-        'size',
-        'must have finite positive dimensions',
-      );
-    }
-  }
+enum _WindowState { collapsed, expanded }
 
-  final Size size;
+class QuakyWindowHost {
+  factory QuakyWindowHost() => _instance;
+
+  QuakyWindowHost._();
+
+  static final QuakyWindowHost _instance = QuakyWindowHost._();
+
+  _WindowState _state = _WindowState.collapsed;
+  bool _initialized = false;
 
   static bool get isSupported => Platform.isLinux || Platform.isWindows;
 
-  void show() {
+  void expand() => _switchTo(_WindowState.expanded);
+
+  void collapse() => _switchTo(_WindowState.collapsed);
+
+  void _switchTo(_WindowState target) {
     if (!isSupported) {
       throw UnsupportedError(
         'QuakyWindowHost is supported only on Linux and Windows.',
@@ -49,16 +49,35 @@ class QuakyWindowHost {
       displaySize.width,
       displaySize.height,
     );
-    final bounds = topCenterBounds(
-      windowSize: size,
-      displayBounds: displayBounds,
-    );
+    final geometry = resolveWindowGeometry(displayBounds: displayBounds);
 
-    window.hide();
-    // Fixed size constraints must be set before bounds and before the window is
-    // shown; GTK also needs the size hints before the window is mapped.
-    window.minimumSize = size.toNative();
-    window.maximumSize = size.toNative();
+    if (_initialized && _state == target) {
+      return;
+    }
+
+    if (!_initialized) {
+      _initializeWindow(window);
+    }
+
+    final bounds = target == _WindowState.expanded
+        ? geometry.expanded
+        : geometry.collapsed;
+    if (bounds == null) {
+      window.hide();
+    } else {
+      _applyBounds(window, bounds);
+      if (!window.isVisible) {
+        window.show();
+      }
+      // X11 window managers may ignore keep-above before the window is mapped.
+      window.isAlwaysOnTop = true;
+    }
+
+    _state = target;
+    _initialized = true;
+  }
+
+  void _initializeWindow(Window window) {
     // The Windows runner creates a WS_POPUP window without WS_CAPTION.
     // nativeapi's setFrameless(true) adds WS_CAPTION back on Windows, which
     // imposes a minimum tracking height (56 physical pixels at 144 DPI) and
@@ -69,9 +88,23 @@ class QuakyWindowHost {
     }
     window.hasShadow = false;
     window.isVisibleInTaskbar = false;
+  }
+
+  void _applyBounds(Window window, Rect bounds) {
+    // Fixed size constraints must be set before bounds and before the window is
+    // shown; GTK also needs the size hints before the window is mapped.
+    final targetSize = Size(bounds.width, bounds.height).toNative();
+    final minimumSize = window.minimumSize;
+    final grows =
+        bounds.width >= minimumSize.width &&
+        bounds.height >= minimumSize.height;
+    if (grows) {
+      window.maximumSize = targetSize;
+      window.minimumSize = targetSize;
+    } else {
+      window.minimumSize = targetSize;
+      window.maximumSize = targetSize;
+    }
     window.bounds = bounds.toNative();
-    window.show();
-    // X11 window managers may ignore keep-above before the window is mapped.
-    window.isAlwaysOnTop = true;
   }
 }
