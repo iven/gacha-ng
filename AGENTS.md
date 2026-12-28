@@ -89,7 +89,11 @@ multi-section structure unless explicitly requested.
   build artifacts; none is a check or part of `make check`. The Windows build
   workflow runs on manual `workflow_dispatch` and calls
   `build-client-windows-debug`; `build-client-windows-kernel` builds the Dart
-  kernel on Linux.
+  kernel on Linux. For a Dart-only change, verify on Windows by replacing
+  `kernel_blob.bin` in an installed debug shell with the built kernel, using
+  the same Flutter version for both (pass `flutter_version` when dispatching
+  the workflow). Dispatch the workflow and install a new debug shell only when
+  runner, native, plugin, or asset code changes.
 - Dart uses pub workspaces; the root `pubspec.lock` is committed, and
   `check-quaky` verifies it with `flutter pub get --enforce-lockfile` at the
   repository root (`check-client` runs `check-quaky` first). Commit
