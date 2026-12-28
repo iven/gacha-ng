@@ -19,9 +19,6 @@ class HooksRunnerSnapshotException implements Exception {
 ///
 /// Symbolic links are skipped.
 void copySnapshot(Directory source, Directory destination) {
-  if (!source.existsSync()) {
-    throw HooksRunnerSnapshotException('${source.path} does not exist');
-  }
   destination.createSync(recursive: true);
   for (final entity in source.listSync(followLinks: false)) {
     if (entity is Link) {
@@ -75,9 +72,6 @@ void rewriteSnapshotRoots(
 
 /// Checks JSON metadata and the hook outputs it records under [snapshot].
 void validateSnapshot(Directory snapshot) {
-  if (!snapshot.existsSync()) {
-    throw HooksRunnerSnapshotException('${snapshot.path} does not exist');
-  }
   final files = <File>[];
   for (final entity in snapshot.listSync(recursive: true, followLinks: false)) {
     if (entity is File) {

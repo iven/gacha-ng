@@ -101,7 +101,7 @@ void main() {
       expect(cacheB.hooksRunner.existsSync(), isFalse);
     });
 
-    test('prime skips a corrupted cache and cleans the temp directory', () {
+    test('prime rejects a corrupted cache and cleans the temp directory', () {
       final cacheA = validCache();
       File('${cacheA.cachedSnapshot.path}/cnativeapi/hash/input.json')
           .writeAsStringSync('{broken');

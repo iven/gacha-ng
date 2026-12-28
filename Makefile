@@ -4,7 +4,9 @@ check: check-server check-client
 
 check-server: fmt lint test
 
-check-client: prime-hooks-cache check-quaky
+check-client:
+	$(MAKE) prime-hooks-cache
+	$(MAKE) check-quaky
 	cd apps/client && dart format -o none --set-exit-if-changed .
 	cd apps/client && flutter analyze
 	cd apps/client && flutter test --dart-define-from-file=config/dev.json
@@ -14,9 +16,10 @@ prime-hooks-cache:
 	dart apps/client/tool/hooks_cache.dart prime
 
 run-client: prime-hooks-cache
+	@trap 'status=$$?; cd "$(CURDIR)" && dart apps/client/tool/hooks_cache.dart save; exit $$status' INT TERM HUP; \
 	cd apps/client && GDK_BACKEND=x11 flutter run -d linux --dart-define-from-file=config/dev.json; \
 	status=$$?; \
-	(cd "$(CURDIR)" && dart apps/client/tool/hooks_cache.dart save); \
+	cd "$(CURDIR)" && dart apps/client/tool/hooks_cache.dart save; \
 	exit $$status
 
 check-quaky:

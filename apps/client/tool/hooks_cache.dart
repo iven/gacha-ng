@@ -36,8 +36,9 @@ class HooksCache {
 
   /// Copies the cached snapshot into this worktree when it has no hooks_runner.
   ///
-  /// Returns true when a snapshot was primed. Missing or invalid cache is
-  /// skipped so Flutter builds normally.
+  /// Returns true when a snapshot was primed and false when the worktree
+  /// already has hooks_runner or the cache is missing. Invalid cache content
+  /// throws; the CLI reports it and lets Flutter build normally.
   bool prime() {
     final target = hooksRunner;
     if (target.existsSync()) {
@@ -136,8 +137,8 @@ void _deleteIfExists(Directory directory) {
 String _uniquePath(Directory parent, String prefix) =>
     '${parent.path}/$prefix-$pid-${DateTime.now().microsecondsSinceEpoch}';
 
-int runCli(List<String> args, {Directory? workingDirectory}) {
-  final cwd = workingDirectory ?? Directory.current;
+int runCli(List<String> args) {
+  final cwd = Directory.current;
   if (args.length != 1 || (args.first != 'prime' && args.first != 'save')) {
     stderr.writeln('Usage: hooks_cache.dart <prime|save>');
     return 64;
@@ -169,10 +170,9 @@ Directory _gitPath(Directory cwd, String flag) {
     'rev-parse',
     flag,
   ], workingDirectory: cwd.path);
-  final output = result.stdout;
-  if (result.exitCode != 0 || output is! String) {
-    final error = result.stderr;
-    final detail = error is String ? error.trim() : '';
+  final output = result.stdout as String;
+  if (result.exitCode != 0) {
+    final detail = (result.stderr as String).trim();
     throw HooksCacheException('git rev-parse $flag failed: $detail');
   }
   final value = output.trim();
