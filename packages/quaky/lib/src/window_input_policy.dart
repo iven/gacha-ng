@@ -19,7 +19,11 @@ class WindowInputPolicy {
 
   void beforeCollapsed(Window window) {
     if (_isWindows) {
+      // nativeapi checks the previous extended style when enabling passthrough;
+      // becoming layered first makes that value non-zero on a fresh window.
+      window.opacity = 0;
       if (!window.setIgnoreMouseEvents(true, true)) {
+        window.opacity = 1;
         throw StateError('Failed to enable mouse passthrough.');
       }
     } else {
@@ -40,7 +44,6 @@ class WindowInputPolicy {
 
   void showCollapsedInitially(Window window) {
     if (_isWindows) {
-      window.opacity = 0;
       window.showInactive();
     } else {
       window.showInactive();
