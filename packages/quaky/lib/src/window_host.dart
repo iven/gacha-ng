@@ -4,52 +4,10 @@ import 'dart:ui';
 import 'package:nativeapi/nativeapi.dart' show DisplayManager;
 import 'package:window_manager/window_manager.dart';
 
-import 'hover_trigger.dart';
 import 'window_bounds.dart';
+import 'window_input_policy.dart';
 
 enum _WindowState { collapsed, expanded }
-
-class _WindowInputPolicy {
-  _WindowInputPolicy({required VoidCallback onHover})
-    : _isWindows = Platform.isWindows,
-      hoverTrigger = Platform.isWindows
-          ? ForwardedHoverTrigger(onHover: onHover)
-          : EventHoverTrigger(onHover: onHover);
-
-  final bool _isWindows;
-  final HoverTrigger hoverTrigger;
-
-  void beforeCollapsed(Window window) {
-    if (_isWindows) {
-      if (!window.setIgnoreMouseEvents(true, true)) {
-        throw StateError('Failed to enable mouse passthrough.');
-      }
-    } else {
-      window.isNonActivating = true;
-    }
-  }
-
-  void beforeExpanded(Window window) {
-    if (_isWindows) {
-      if (window.isIgnoreMouseEvents &&
-          !window.setIgnoreMouseEvents(false, false)) {
-        throw StateError('Failed to restore mouse interaction.');
-      }
-    } else {
-      window.isNonActivating = false;
-    }
-  }
-
-  void showCollapsedInitially(Window window) {
-    if (_isWindows) {
-      window.opacity = 0;
-      window.showInactive();
-    } else {
-      window.showInactive();
-      window.opacity = 0;
-    }
-  }
-}
 
 class QuakyWindowHost {
   factory QuakyWindowHost() => _instance;
@@ -58,7 +16,7 @@ class QuakyWindowHost {
 
   static final QuakyWindowHost _instance = QuakyWindowHost._();
 
-  late final _WindowInputPolicy _inputPolicy = _WindowInputPolicy(
+  late final WindowInputPolicy _inputPolicy = WindowInputPolicy(
     onHover: expand,
   );
 
