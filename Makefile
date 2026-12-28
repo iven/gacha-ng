@@ -1,13 +1,23 @@
-.PHONY: check check-server check-client check-quaky build-client-windows-debug build-client-windows-kernel check-db fmt lint test image
+.PHONY: check check-server check-client check-quaky prime-hooks-cache run-client build-client-windows-debug build-client-windows-kernel check-db fmt lint test image
 
 check: check-server check-client
 
 check-server: fmt lint test
 
-check-client: check-quaky
+check-client: prime-hooks-cache check-quaky
 	cd apps/client && dart format -o none --set-exit-if-changed .
 	cd apps/client && flutter analyze
 	cd apps/client && flutter test --dart-define-from-file=config/dev.json
+	dart apps/client/tool/hooks_cache.dart save
+
+prime-hooks-cache:
+	dart apps/client/tool/hooks_cache.dart prime
+
+run-client: prime-hooks-cache
+	cd apps/client && GDK_BACKEND=x11 flutter run -d linux --dart-define-from-file=config/dev.json; \
+	status=$$?; \
+	(cd "$(CURDIR)" && dart apps/client/tool/hooks_cache.dart save); \
+	exit $$status
 
 check-quaky:
 	flutter pub get --enforce-lockfile
