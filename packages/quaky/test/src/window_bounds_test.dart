@@ -4,36 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quaky/src/window_bounds.dart';
 
 void main() {
-  group('physicalBoundsToLogical', () {
-    test('converts physical bounds using the display scale factor', () {
-      final logical = physicalBoundsToLogical(
-        physicalBounds: const Rect.fromLTWH(0, 0, 2560, 1440),
-        scaleFactor: 1.5,
-      );
-
-      expect(logical.left, 0);
-      expect(logical.top, 0);
-      expect(logical.width, closeTo(1706.6667, 0.001));
-      expect(logical.height, closeTo(960, 0.001));
-    });
-
-    test('centers on a scaled display', () {
-      final logical = physicalBoundsToLogical(
-        physicalBounds: const Rect.fromLTWH(0, 0, 2560, 1440),
-        scaleFactor: 1.5,
-      );
-      final bounds = topCenterBounds(
-        windowSize: const Size(360, 32),
-        displayBounds: logical,
-      );
-
-      expect(bounds.left, closeTo(673.3333, 0.001));
-      expect(bounds.top, 0);
-      expect(bounds.width, closeTo(360, 0.001));
-      expect(bounds.height, 32);
-    });
-  });
-
   group('topCenterBounds', () {
     test('centers a window at the top edge of a display at the origin', () {
       final bounds = topCenterBounds(

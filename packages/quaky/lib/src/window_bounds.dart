@@ -1,18 +1,5 @@
 import 'dart:ui';
 
-/// Converts display bounds from physical pixels to logical pixels.
-Rect physicalBoundsToLogical({
-  required Rect physicalBounds,
-  required double scaleFactor,
-}) {
-  return Rect.fromLTWH(
-    physicalBounds.left / scaleFactor,
-    physicalBounds.top / scaleFactor,
-    physicalBounds.width / scaleFactor,
-    physicalBounds.height / scaleFactor,
-  );
-}
-
 Rect topCenterBounds({required Size windowSize, required Rect displayBounds}) {
   if (!displayBounds.width.isFinite ||
       displayBounds.width <= 0 ||
