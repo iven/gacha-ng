@@ -55,14 +55,16 @@ class QuakyWindowHost {
     );
 
     window.hide();
-    // Size constraints must be active before bounds are applied. Setting them
-    // registers nativeapi's WM_GETMINMAXINFO handler asynchronously on the window
-    // owner thread; setFrameless runs synchronously on that thread and acts as a
-    // barrier so the handler is installed before bounds. GTK also needs fixed size
-    // hints before the window is mapped.
+    // Fixed size constraints must be set before bounds and before the window is
+    // shown; GTK also needs the size hints before the window is mapped.
     window.minimumSize = size.toNative();
     window.maximumSize = size.toNative();
-    if (!window.setFrameless(true)) {
+    // The Windows runner creates a WS_POPUP window without WS_CAPTION.
+    // nativeapi's setFrameless(true) adds WS_CAPTION back on Windows, which
+    // imposes a minimum tracking height (56 physical pixels at 144 DPI) and
+    // clamps the window above its requested size. Linux still needs
+    // setFrameless to remove window decorations.
+    if (Platform.isLinux && !window.setFrameless(true)) {
       throw StateError('Failed to set frameless window.');
     }
     window.hasShadow = false;
