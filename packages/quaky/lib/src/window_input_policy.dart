@@ -43,10 +43,8 @@ class WindowInputPolicy {
   }
 
   void showCollapsedInitially(Window window) {
-    if (_isWindows) {
-      window.showInactive();
-    } else {
-      window.showInactive();
+    window.showInactive();
+    if (!_isWindows) {
       window.opacity = 0;
     }
   }
