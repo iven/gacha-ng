@@ -32,24 +32,6 @@ void main() {
       expect(bounds.width, closeTo(360, 0.001));
       expect(bounds.height, 32);
     });
-
-    test('rejects non-finite or non-positive scale factors', () {
-      for (final scaleFactor in [
-        0.0,
-        -1.0,
-        -0.5,
-        double.nan,
-        double.infinity,
-      ]) {
-        expect(
-          () => physicalBoundsToLogical(
-            physicalBounds: const Rect.fromLTWH(0, 0, 1920, 1080),
-            scaleFactor: scaleFactor,
-          ),
-          throwsArgumentError,
-        );
-      }
-    });
   });
 
   group('topCenterBounds', () {

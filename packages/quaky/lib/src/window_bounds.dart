@@ -5,14 +5,6 @@ Rect physicalBoundsToLogical({
   required Rect physicalBounds,
   required double scaleFactor,
 }) {
-  if (!scaleFactor.isFinite || scaleFactor <= 0) {
-    throw ArgumentError.value(
-      scaleFactor,
-      'scaleFactor',
-      'must be finite and positive',
-    );
-  }
-
   return Rect.fromLTWH(
     physicalBounds.left / scaleFactor,
     physicalBounds.top / scaleFactor,
