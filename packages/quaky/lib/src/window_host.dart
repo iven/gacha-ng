@@ -43,12 +43,21 @@ class QuakyWindowHost {
 
     final position = display.position.toOffset();
     final displaySize = display.size.toSize();
-    final displayBounds = Rect.fromLTWH(
+    final rawDisplayBounds = Rect.fromLTWH(
       position.dx,
       position.dy,
       displaySize.width,
       displaySize.height,
     );
+    // On Windows nativeapi reports display bounds in physical pixels, while
+    // window bounds are set in logical pixels. On Linux, GDK reports display
+    // geometry in logical pixels already.
+    final displayBounds = Platform.isWindows
+        ? physicalBoundsToLogical(
+            physicalBounds: rawDisplayBounds,
+            scaleFactor: display.scaleFactor,
+          )
+        : rawDisplayBounds;
     final bounds = topCenterBounds(
       windowSize: size,
       displayBounds: displayBounds,
