@@ -143,7 +143,7 @@ void main() {
     _dispatch(const PointerRemovedEvent(position: _outside));
     await tester.pump(const Duration(milliseconds: 100));
     trigger.disable();
-    _dispatch(const PointerHoverEvent(position: _inside));
+    _dispatch(const PointerRemovedEvent(position: _outside));
     await tester.pump(const Duration(milliseconds: 500));
     expect(leaveCount, 0);
   });
