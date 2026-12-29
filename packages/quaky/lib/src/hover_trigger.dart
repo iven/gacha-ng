@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
-const Duration hoverDwellDuration = Duration(milliseconds: 250);
+const Duration _dwellDuration = Duration(milliseconds: 250);
 
 class HoverTrigger {
   HoverTrigger({required this.onHover}) {
@@ -44,7 +44,7 @@ class HoverTrigger {
   }
 
   void _startDwell() {
-    _dwellTimer ??= Timer(hoverDwellDuration, _handleDwellElapsed);
+    _dwellTimer ??= Timer(_dwellDuration, _handleDwellElapsed);
   }
 
   void _handleDwellElapsed() {

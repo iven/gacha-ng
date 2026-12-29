@@ -7,6 +7,7 @@ import 'package:window_manager/window_manager.dart';
 import 'hover_trigger.dart';
 import 'window_bounds.dart';
 
+// Non-zero alpha keeps the layered Windows window hit-testable for pointer events.
 const double _collapsedOpacity = 1 / 255;
 
 enum _WindowState { collapsed, expanded }
