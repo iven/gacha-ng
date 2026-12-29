@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'dart:ui';
 
+import 'package:flutter/widgets.dart';
 import 'package:nativeapi/nativeapi.dart' show DisplayManager;
 import 'package:window_manager/window_manager.dart';
 
@@ -26,6 +26,7 @@ class QuakyWindowHost {
 
   _WindowState _state = _WindowState.collapsed;
   bool _initialized = false;
+  int _expandToken = 0;
 
   static bool get isSupported => Platform.isLinux || Platform.isWindows;
 
@@ -87,8 +88,7 @@ class QuakyWindowHost {
     } else {
       _applyBounds(window, expandedBounds);
       window.isNonActivating = false;
-      window.opacity = 1;
-      window.focus();
+      _revealAfterExpandedFrame(window);
       window.isAlwaysOnTop = true;
     }
 
@@ -97,7 +97,28 @@ class QuakyWindowHost {
     _initialized = true;
   }
 
+  void _revealAfterExpandedFrame(Window window) {
+    final token = ++_expandToken;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (token != _expandToken) {
+        return;
+      }
+      // The post-frame callback runs before this frame is rasterized. Wait for
+      // the next frame so the resized frame is drawn before making the window
+      // opaque.
+      WidgetsBinding.instance.scheduleFrame();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (token != _expandToken) {
+          return;
+        }
+        window.opacity = 1;
+        window.focus();
+      });
+    });
+  }
+
   void _collapse(Window window, WindowGeometry geometry) {
+    _expandToken++;
     final collapsedBounds = geometry.collapsed;
 
     if (!_initialized) {
