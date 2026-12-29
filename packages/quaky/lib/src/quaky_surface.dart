@@ -7,9 +7,15 @@ import 'window_bounds.dart';
 /// Lays out [child] at the expanded window size and animates it with the
 /// window transition.
 class QuakySurface extends StatelessWidget {
-  const QuakySurface({super.key, required this.animation, required this.child});
+  const QuakySurface({
+    super.key,
+    required this.animation,
+    required this.backgroundColor,
+    required this.child,
+  });
 
   final Animation<double> animation;
+  final Color backgroundColor;
   final Widget child;
 
   @override
@@ -36,7 +42,10 @@ class QuakySurface extends StatelessWidget {
               // Match the window's overshoot so the surface fills it.
               scaleY: progress > 1 ? progress : 0.6 + 0.4 * visible,
               alignment: Alignment.topCenter,
-              child: Opacity(opacity: visible, child: content),
+              child: ColoredBox(
+                color: backgroundColor,
+                child: Opacity(opacity: visible, child: content),
+              ),
             ),
           ),
         );

@@ -18,6 +18,7 @@ void main() {
           height: windowHeight,
           child: QuakySurface(
             animation: AlwaysStoppedAnimation(progress),
+            backgroundColor: const Color(0xFFFFFFFF),
             child: const ColoredBox(color: Color(0xFF000000), key: contentKey),
           ),
         ),
@@ -31,6 +32,13 @@ void main() {
     await tester.pumpWidget(buildSurface(progress: 0, windowHeight: 1));
 
     expect(tester.getSize(find.byKey(contentKey)), const Size(360, 480));
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is ColoredBox && widget.color == const Color(0xFFFFFFFF),
+      ),
+      findsOneWidget,
+    );
     final opacity = tester.widget<Opacity>(
       find.descendant(
         of: find.byType(QuakySurface),

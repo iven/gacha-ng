@@ -14,6 +14,10 @@ void main() {
   runApp(
     windowHost == null
         ? app
-        : QuakySurface(animation: windowHost.animation, child: app),
+        : QuakySurface(
+            animation: windowHost.animation,
+            backgroundColor: ThemeData().scaffoldBackgroundColor,
+            child: app,
+          ),
   );
 }
