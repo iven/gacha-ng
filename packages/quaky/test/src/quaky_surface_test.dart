@@ -62,12 +62,9 @@ void main() {
     expect(transform.transform.storage[5], closeTo(0.8, 1e-6));
   });
 
-  testWidgets('clears blur and matches overshoot at the expanded end', (
-    tester,
-  ) async {
+  testWidgets('scales to match overshoot at the expanded end', (tester) async {
     await tester.pumpWidget(buildSurface(progress: 1.04, windowHeight: 499));
 
-    expect(find.byType(ImageFiltered), findsNothing);
     final transform = tester.widget<Transform>(
       find.descendant(
         of: find.byType(QuakySurface),

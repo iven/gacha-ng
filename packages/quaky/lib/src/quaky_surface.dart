@@ -21,13 +21,10 @@ class QuakySurface extends StatelessWidget {
         final progress = animation.value;
         final visible = progress.clamp(0.0, 1.0);
         final blur = 10 * (1 - visible);
-        Widget content = child!;
-        if (blur > 0) {
-          content = ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-            child: content,
-          );
-        }
+        final content = ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: child!,
+        );
         return ClipRect(
           child: OverflowBox(
             alignment: Alignment.topCenter,
