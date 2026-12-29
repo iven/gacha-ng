@@ -84,6 +84,27 @@ void main() {
     expect(hoverCount, 1);
   });
 
+  testWidgets(
+    'ignores initial PointerAddedEvent when seeded inside on enable',
+    (tester) async {
+      var hoverCount = 0;
+      final trigger = HoverTrigger(onHover: () => hoverCount++);
+      addTearDown(trigger.disable);
+
+      trigger.enable(pointerInside: true);
+      _dispatch(const PointerAddedEvent(position: _inside));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(hoverCount, 0);
+
+      _dispatch(const PointerRemovedEvent(position: _outside));
+      _dispatch(const PointerAddedEvent(position: _inside));
+      await tester.pump(const Duration(milliseconds: 249));
+      expect(hoverCount, 0);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(hoverCount, 1);
+    },
+  );
+
   testWidgets('disable cancels dwell and re-enable re-evaluates presence', (
     tester,
   ) async {

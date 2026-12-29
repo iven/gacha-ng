@@ -18,7 +18,10 @@ class HoverTrigger {
   bool _pointerInside = false;
   Timer? _dwellTimer;
 
-  void enable() {
+  void enable({bool? pointerInside}) {
+    if (pointerInside != null) {
+      _pointerInside = pointerInside;
+    }
     _enabled = true;
     _canExpand = !_pointerInside;
   }
