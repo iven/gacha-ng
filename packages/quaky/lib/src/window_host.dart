@@ -10,9 +10,9 @@ import 'window_bounds.dart';
 
 // Non-zero alpha keeps the layered Windows window hit-testable for pointer events.
 const double _collapsedOpacity = 1 / 255;
-const Duration _expandDuration = Duration(milliseconds: 250);
-const Duration _collapseDuration = Duration(milliseconds: 200);
-const Curve _transitionCurve = Curves.easeOutCubic;
+const Duration _transitionDuration = Duration(milliseconds: 400);
+const Curve _expandCurve = Cubic(0.175, 0.885, 0.32, 1.15);
+const Curve _collapseCurve = Curves.easeOutCubic;
 
 enum _WindowState { collapsed, expanded }
 
@@ -27,19 +27,21 @@ class QuakyWindowHost {
   factory QuakyWindowHost() => _instance;
 
   QuakyWindowHost._() {
-    _controller =
-        AnimationController(
-            vsync: const _HostTickerProvider(),
-            duration: _expandDuration,
-            reverseDuration: _collapseDuration,
-          )
-          ..addListener(_applyAnimatedBounds)
-          ..addStatusListener(_handleAnimationStatus);
+    _controller = AnimationController(
+      vsync: const _HostTickerProvider(),
+      duration: _transitionDuration,
+    )..addStatusListener(_handleAnimationStatus);
+    _animation = CurvedAnimation(
+      parent: _controller,
+      curve: _expandCurve,
+      reverseCurve: _collapseCurve.flipped,
+    )..addListener(_applyAnimatedBounds);
   }
 
   static final QuakyWindowHost _instance = QuakyWindowHost._();
 
   late final AnimationController _controller;
+  late final CurvedAnimation _animation;
   late Window _window;
   late WindowGeometry _geometry;
 
@@ -52,6 +54,8 @@ class QuakyWindowHost {
   bool _initialized = false;
 
   static bool get isSupported => Platform.isLinux || Platform.isWindows;
+
+  Animation<double> get animation => _animation;
 
   void expand() => _switchTo(_WindowState.expanded);
 
@@ -144,11 +148,10 @@ class QuakyWindowHost {
   }
 
   void _applyAnimatedBounds() {
-    final progress = _transitionCurve.transform(_controller.value);
     final bounds = Rect.lerp(
       _geometry.collapsed,
       _geometry.expanded,
-      progress,
+      _animation.value,
     )!;
     _applyBounds(bounds);
   }

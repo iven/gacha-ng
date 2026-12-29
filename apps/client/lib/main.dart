@@ -11,5 +11,5 @@ void main() {
   if (QuakyWindowHost.isSupported) {
     QuakyWindowHost().collapse();
   }
-  runApp(GachaApp(config: AppConfig.current));
+  runApp(QuakySurface(child: GachaApp(config: AppConfig.current)));
 }
