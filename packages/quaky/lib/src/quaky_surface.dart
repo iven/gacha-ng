@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 
+import 'notch_shape.dart';
 import 'window_bounds.dart';
 
 /// Lays out [child] at the expanded window size and animates it with the
@@ -32,7 +33,8 @@ class QuakySurface extends StatelessWidget {
           imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
           child: child!,
         );
-        return ClipRect(
+        return ClipPath(
+          clipper: const NotchClipper(),
           child: OverflowBox(
             alignment: Alignment.topCenter,
             minWidth: expandedWindowSize.width,
