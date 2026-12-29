@@ -3,29 +3,24 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart';
 
 import 'window_bounds.dart';
-import 'window_host.dart';
 
 /// Lays out [child] at the expanded window size and animates it with the
 /// window transition.
 class QuakySurface extends StatelessWidget {
-  const QuakySurface({super.key, required this.child});
+  const QuakySurface({super.key, required this.animation, required this.child});
 
+  final Animation<double> animation;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    if (!QuakyWindowHost.isSupported) {
-      return child;
-    }
-
-    final animation = QuakyWindowHost().animation;
     return AnimatedBuilder(
       animation: animation,
       child: child,
       builder: (context, child) {
         final progress = animation.value;
         final visible = progress.clamp(0.0, 1.0);
-        final blur = 10 * (1 - visible);
+        final blur = visible == 0 ? 0.0 : 10 * (1 - visible);
         Widget content = child!;
         if (blur > 0) {
           content = ImageFiltered(

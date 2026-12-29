@@ -8,8 +8,12 @@ import 'package:quaky/quaky.dart';
 void main() {
   configureAppLogging();
   AppLogger('main').info('Starting Gacha');
-  if (QuakyWindowHost.isSupported) {
-    QuakyWindowHost().collapse();
-  }
-  runApp(QuakySurface(child: GachaApp(config: AppConfig.current)));
+  final windowHost = QuakyWindowHost.isSupported ? QuakyWindowHost() : null;
+  windowHost?.collapse();
+  final app = GachaApp(config: AppConfig.current);
+  runApp(
+    windowHost == null
+        ? app
+        : QuakySurface(animation: windowHost.animation, child: app),
+  );
 }
