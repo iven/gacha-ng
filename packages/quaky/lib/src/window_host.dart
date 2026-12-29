@@ -145,6 +145,7 @@ class QuakyWindowHost {
     }
     _window.hasShadow = false;
     _window.isVisibleInTaskbar = false;
+    _window.backgroundColor = const Color(0x00000000).toNative();
   }
 
   void _applyBounds(Rect bounds) {

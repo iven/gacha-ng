@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quaky/src/notch_shape.dart';
 import 'package:quaky/src/quaky_surface.dart';
 
 void main() {
@@ -25,6 +26,13 @@ void main() {
       ),
     );
   }
+
+  testWidgets('clips the surface with the notch shape', (tester) async {
+    await tester.pumpWidget(buildSurface(progress: 1, windowHeight: 480));
+
+    final clipPath = tester.widget<ClipPath>(find.byType(ClipPath));
+    expect(clipPath.clipper, isA<NotchClipper>());
+  });
 
   testWidgets('lays out content at the expanded size while clipped', (
     tester,

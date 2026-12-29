@@ -9,4 +9,5 @@ On Linux, run with `GDK_BACKEND=x11` and a compositing manager.
 quaky controls when the window is visible. The Linux and Windows runners must
 leave the window hidden until quaky shows it: do not show the window from the
 first Flutter frame on Linux, and do not schedule `Show()` from a next-frame
-callback on Windows.
+callback on Windows. The Linux runner must give the window an RGBA visual and
+set it `app-paintable` before realizing it.
