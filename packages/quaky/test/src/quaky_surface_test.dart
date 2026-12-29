@@ -54,6 +54,10 @@ void main() {
     await tester.pumpWidget(buildSurface(progress: 0.5, windowHeight: 240));
 
     expect(find.byType(ImageFiltered), findsOneWidget);
+    expect(
+      tester.widget<ImageFiltered>(find.byType(ImageFiltered)).enabled,
+      isTrue,
+    );
     final opacity = tester.widget<Opacity>(
       find.descendant(
         of: find.byType(QuakySurface),
@@ -73,6 +77,10 @@ void main() {
   testWidgets('scales to match overshoot at the expanded end', (tester) async {
     await tester.pumpWidget(buildSurface(progress: 1.04, windowHeight: 499));
 
+    expect(
+      tester.widget<ImageFiltered>(find.byType(ImageFiltered)).enabled,
+      isFalse,
+    );
     final transform = tester.widget<Transform>(
       find.descendant(
         of: find.byType(QuakySurface),

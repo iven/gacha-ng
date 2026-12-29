@@ -28,6 +28,7 @@ class QuakySurface extends StatelessWidget {
         final visible = progress.clamp(0.0, 1.0);
         final blur = 10 * (1 - visible);
         final content = ImageFiltered(
+          enabled: blur > 0,
           imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
           child: child!,
         );
