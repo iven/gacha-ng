@@ -4,8 +4,10 @@ import 'dart:ui';
 import 'package:nativeapi/nativeapi.dart' show DisplayManager;
 import 'package:window_manager/window_manager.dart';
 
+import 'hover_trigger.dart';
 import 'window_bounds.dart';
-import 'window_input_policy.dart';
+
+const double _collapsedOpacity = 1 / 255;
 
 enum _WindowState { collapsed, expanded }
 
@@ -16,9 +18,7 @@ class QuakyWindowHost {
 
   static final QuakyWindowHost _instance = QuakyWindowHost._();
 
-  late final WindowInputPolicy _inputPolicy = WindowInputPolicy(
-    onHover: expand,
-  );
+  late final HoverTrigger _hoverTrigger = HoverTrigger(onHover: expand);
 
   _WindowState _state = _WindowState.collapsed;
   bool _initialized = false;
@@ -72,7 +72,7 @@ class QuakyWindowHost {
 
     if (!_initialized) {
       _initializeWindow(window);
-      _inputPolicy.beforeExpanded(window);
+      window.isNonActivating = false;
       window.opacity = 1;
       _applyBounds(window, expandedBounds);
       if (!window.isVisible) {
@@ -82,12 +82,7 @@ class QuakyWindowHost {
       window.isAlwaysOnTop = true;
     } else {
       _applyBounds(window, expandedBounds);
-      try {
-        _inputPolicy.beforeExpanded(window);
-      } catch (_) {
-        _applyBounds(window, geometry.collapsed);
-        rethrow;
-      }
+      window.isNonActivating = false;
       window.opacity = 1;
       if (!window.isVisible) {
         window.show();
@@ -97,7 +92,7 @@ class QuakyWindowHost {
       window.isAlwaysOnTop = true;
     }
 
-    _inputPolicy.hoverTrigger.disable();
+    _hoverTrigger.disable();
     _state = _WindowState.expanded;
     _initialized = true;
   }
@@ -107,29 +102,22 @@ class QuakyWindowHost {
 
     if (!_initialized) {
       _initializeWindow(window);
-      try {
-        _inputPolicy.beforeCollapsed(window);
-      } catch (_) {
-        window.opacity = 1;
-        if (window.isVisible) {
-          window.hide();
-        }
-        rethrow;
-      }
+      window.isNonActivating = true;
       _applyBounds(window, collapsedBounds);
-      _inputPolicy.showCollapsedInitially(window);
+      window.showInactive();
+      window.opacity = _collapsedOpacity;
       window.isAlwaysOnTop = true;
     } else {
-      _inputPolicy.beforeCollapsed(window);
-      window.opacity = 0;
-      _applyBounds(window, collapsedBounds);
       if (window.isFocused) {
         window.blur();
       }
+      window.isNonActivating = true;
+      window.opacity = _collapsedOpacity;
+      _applyBounds(window, collapsedBounds);
       window.isAlwaysOnTop = true;
     }
 
-    _inputPolicy.hoverTrigger.enable(collapsedBounds);
+    _hoverTrigger.enable();
     _state = _WindowState.collapsed;
     _initialized = true;
   }
