@@ -92,7 +92,7 @@ class QuakyWindowHost {
   void _expand() {
     final first = !_initialized;
     if (first) {
-      _initializeWindow();
+      _initializeWindow(_geometry);
     }
     _window.isNonActivating = false;
     _window.opacity = 1;
@@ -114,7 +114,7 @@ class QuakyWindowHost {
   void _collapse() {
     final first = !_initialized;
     if (first) {
-      _initializeWindow();
+      _initializeWindow(_geometry);
     }
     if (_window.isFocused) {
       _window.blur();
@@ -134,7 +134,7 @@ class QuakyWindowHost {
     _initialized = true;
   }
 
-  void _initializeWindow() {
+  void _initializeWindow(WindowGeometry geometry) {
     // The Windows runner creates a WS_POPUP window without WS_CAPTION.
     // nativeapi's setFrameless(true) adds WS_CAPTION back on Windows, which
     // imposes a minimum tracking height (56 physical pixels at 144 DPI) and
@@ -143,26 +143,16 @@ class QuakyWindowHost {
     if (Platform.isLinux && !_window.setFrameless(true)) {
       throw StateError('Failed to set frameless window.');
     }
+    // Fixed size constraints must be set before bounds and before the window is
+    // shown; GTK also needs the size hints before the window is mapped.
+    _window.minimumSize = geometry.collapsed.size.toNative();
+    _window.maximumSize = maxTransitionBounds(geometry).size.toNative();
     _window.hasShadow = false;
     _window.isVisibleInTaskbar = false;
     _window.backgroundColor = const Color(0x00000000).toNative();
   }
 
   void _applyBounds(Rect bounds) {
-    // Fixed size constraints must be set before bounds and before the window is
-    // shown; GTK also needs the size hints before the window is mapped.
-    final targetSize = Size(bounds.width, bounds.height).toNative();
-    final minimumSize = _window.minimumSize;
-    final grows =
-        bounds.width >= minimumSize.width &&
-        bounds.height >= minimumSize.height;
-    if (grows) {
-      _window.maximumSize = targetSize;
-      _window.minimumSize = targetSize;
-    } else {
-      _window.minimumSize = targetSize;
-      _window.maximumSize = targetSize;
-    }
     _window.bounds = bounds.toNative();
   }
 }
