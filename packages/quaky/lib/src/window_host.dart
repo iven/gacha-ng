@@ -52,11 +52,6 @@ class QuakyWindowHost {
       );
     }
 
-    final window = WindowManager.instance.getCurrent();
-    if (window == null) {
-      throw StateError('No current window found.');
-    }
-
     final display = DisplayManager.instance.getPrimary();
     if (display == null) {
       throw StateError('No primary display found.');
@@ -76,7 +71,15 @@ class QuakyWindowHost {
       return;
     }
 
-    _window = window;
+    if (!_initialized) {
+      // The collapsed window is non-activating, which WindowManager.getCurrent
+      // ignores, so resolve the handle before the first collapse and reuse it.
+      final window = WindowManager.instance.getCurrent();
+      if (window == null) {
+        throw StateError('No current window found.');
+      }
+      _window = window;
+    }
     _geometry = geometry;
 
     if (target == _WindowState.expanded) {
