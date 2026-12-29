@@ -19,7 +19,10 @@ class QuakyWindowHost {
 
   static final QuakyWindowHost _instance = QuakyWindowHost._();
 
-  late final HoverTrigger _hoverTrigger = HoverTrigger(onHover: expand);
+  late final HoverTrigger _hoverTrigger = HoverTrigger(
+    onHover: expand,
+    onLeave: collapse,
+  );
 
   _WindowState _state = _WindowState.collapsed;
   bool _initialized = false;
@@ -89,7 +92,7 @@ class QuakyWindowHost {
       window.isAlwaysOnTop = true;
     }
 
-    _hoverTrigger.disable();
+    _hoverTrigger.watchLeave();
     _state = _WindowState.expanded;
     _initialized = true;
   }
@@ -114,7 +117,7 @@ class QuakyWindowHost {
       window.isAlwaysOnTop = true;
     }
 
-    _hoverTrigger.enable();
+    _hoverTrigger.watchHover();
     _state = _WindowState.collapsed;
     _initialized = true;
   }
