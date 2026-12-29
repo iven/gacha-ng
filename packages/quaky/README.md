@@ -2,7 +2,7 @@
 
 Drop-down top window host for Flutter desktop.
 
-On Linux Wayland sessions, run with `GDK_BACKEND=x11`.
+On Linux, run with `GDK_BACKEND=x11` and a compositing manager.
 
 ## Runner setup
 

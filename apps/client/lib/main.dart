@@ -9,7 +9,7 @@ void main() {
   configureAppLogging();
   AppLogger('main').info('Starting Gacha');
   if (QuakyWindowHost.isSupported) {
-    QuakyWindowHost().expand();
+    QuakyWindowHost().collapse();
   }
   runApp(GachaApp(config: AppConfig.current));
 }

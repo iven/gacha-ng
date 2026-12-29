@@ -4,7 +4,11 @@ import 'dart:ui';
 import 'package:nativeapi/nativeapi.dart' show DisplayManager;
 import 'package:window_manager/window_manager.dart';
 
+import 'hover_trigger.dart';
 import 'window_bounds.dart';
+
+// Non-zero alpha keeps the layered Windows window hit-testable for pointer events.
+const double _collapsedOpacity = 1 / 255;
 
 enum _WindowState { collapsed, expanded }
 
@@ -14,6 +18,8 @@ class QuakyWindowHost {
   QuakyWindowHost._();
 
   static final QuakyWindowHost _instance = QuakyWindowHost._();
+
+  late final HoverTrigger _hoverTrigger = HoverTrigger(onHover: expand);
 
   _WindowState _state = _WindowState.collapsed;
   bool _initialized = false;
@@ -55,25 +61,61 @@ class QuakyWindowHost {
       return;
     }
 
+    if (target == _WindowState.expanded) {
+      _expand(window, geometry);
+    } else {
+      _collapse(window, geometry);
+    }
+  }
+
+  void _expand(Window window, WindowGeometry geometry) {
+    final expandedBounds = geometry.expanded;
+
     if (!_initialized) {
       _initializeWindow(window);
-    }
-
-    final bounds = target == _WindowState.expanded
-        ? geometry.expanded
-        : geometry.collapsed;
-    if (bounds == null) {
-      window.hide();
-    } else {
-      _applyBounds(window, bounds);
+      window.isNonActivating = false;
+      window.opacity = 1;
+      _applyBounds(window, expandedBounds);
       if (!window.isVisible) {
         window.show();
       }
       // X11 window managers may ignore keep-above before the window is mapped.
       window.isAlwaysOnTop = true;
+    } else {
+      _applyBounds(window, expandedBounds);
+      window.isNonActivating = false;
+      window.opacity = 1;
+      window.focus();
+      window.isAlwaysOnTop = true;
     }
 
-    _state = target;
+    _hoverTrigger.disable();
+    _state = _WindowState.expanded;
+    _initialized = true;
+  }
+
+  void _collapse(Window window, WindowGeometry geometry) {
+    final collapsedBounds = geometry.collapsed;
+
+    if (!_initialized) {
+      _initializeWindow(window);
+      window.isNonActivating = true;
+      _applyBounds(window, collapsedBounds);
+      window.showInactive();
+      window.opacity = _collapsedOpacity;
+      window.isAlwaysOnTop = true;
+    } else {
+      if (window.isFocused) {
+        window.blur();
+      }
+      window.isNonActivating = true;
+      window.opacity = _collapsedOpacity;
+      _applyBounds(window, collapsedBounds);
+      window.isAlwaysOnTop = true;
+    }
+
+    _hoverTrigger.enable();
+    _state = _WindowState.collapsed;
     _initialized = true;
   }
 
