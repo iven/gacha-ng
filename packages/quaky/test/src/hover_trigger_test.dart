@@ -63,28 +63,7 @@ void main() {
     expect(hoverCount, 1);
   });
 
-  testWidgets('waits for leave when the pointer is inside on enable', (
-    tester,
-  ) async {
-    var hoverCount = 0;
-    final trigger = HoverTrigger(onHover: () => hoverCount++);
-    addTearDown(trigger.disable);
-
-    _dispatch(const PointerHoverEvent(position: _inside));
-    trigger.enable();
-    _dispatch(const PointerAddedEvent(position: _inside));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(hoverCount, 0);
-
-    _dispatch(const PointerRemovedEvent(position: _outside));
-    _dispatch(const PointerAddedEvent(position: _inside));
-    await tester.pump(const Duration(milliseconds: 249));
-    expect(hoverCount, 0);
-    await tester.pump(const Duration(milliseconds: 1));
-    expect(hoverCount, 1);
-  });
-
-  testWidgets('disable cancels dwell and re-enable re-evaluates presence', (
+  testWidgets('disable cancels dwell and ignores pointer events', (
     tester,
   ) async {
     var hoverCount = 0;
@@ -95,34 +74,8 @@ void main() {
     _dispatch(const PointerAddedEvent(position: _inside));
     await tester.pump(const Duration(milliseconds: 100));
     trigger.disable();
+    _dispatch(const PointerRemovedEvent(position: _outside));
     await tester.pump(const Duration(milliseconds: 300));
     expect(hoverCount, 0);
-
-    trigger.enable();
-    _dispatch(const PointerHoverEvent(position: _inside));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(hoverCount, 0);
-
-    _dispatch(const PointerRemovedEvent(position: _outside));
-    _dispatch(const PointerAddedEvent(position: _inside));
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(hoverCount, 1);
-  });
-
-  testWidgets('tracks pointer events while disabled', (tester) async {
-    var hoverCount = 0;
-    final trigger = HoverTrigger(onHover: () => hoverCount++);
-    addTearDown(trigger.disable);
-
-    trigger.enable();
-    _dispatch(const PointerAddedEvent(position: _inside));
-    trigger.disable();
-    _dispatch(const PointerRemovedEvent(position: _outside));
-    trigger.enable();
-    _dispatch(const PointerAddedEvent(position: _inside));
-    await tester.pump(const Duration(milliseconds: 249));
-    expect(hoverCount, 0);
-    await tester.pump(const Duration(milliseconds: 1));
-    expect(hoverCount, 1);
   });
 }

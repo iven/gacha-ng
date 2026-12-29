@@ -85,11 +85,7 @@ class QuakyWindowHost {
       _applyBounds(window, expandedBounds);
       window.isNonActivating = false;
       window.opacity = 1;
-      if (!window.isVisible) {
-        window.show();
-      } else {
-        window.focus();
-      }
+      window.focus();
       window.isAlwaysOnTop = true;
     }
 
