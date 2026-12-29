@@ -118,20 +118,9 @@ class QuakyWindowHost {
       window.isAlwaysOnTop = true;
     }
 
-    _hoverTrigger.enable(
-      pointerInside: _pointerInsideCollapsed(collapsedBounds),
-    );
+    _hoverTrigger.enable();
     _state = _WindowState.collapsed;
     _initialized = true;
-  }
-
-  bool? _pointerInsideCollapsed(Rect collapsedBounds) {
-    if (!Platform.isWindows) return null;
-    // The Windows embedder reports a stationary pointer already over a newly
-    // mapped window as PointerAddedEvent; seed presence from the real cursor.
-    return collapsedBounds.contains(
-      DisplayManager.instance.getCursorPosition().toOffset(),
-    );
   }
 
   void _initializeWindow(Window window) {
