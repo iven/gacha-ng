@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-const Size _defaultExpandedWindowSize = Size(360, 480);
+const Size expandedWindowSize = Size(360, 480);
 const Size _defaultCollapsedWindowSize = Size(360, 1);
 
 class WindowGeometry {
@@ -23,7 +23,7 @@ Rect topCenterBounds({required Size windowSize, required Rect displayBounds}) {
 WindowGeometry resolveWindowGeometry({required Rect displayBounds}) {
   return WindowGeometry(
     expanded: topCenterBounds(
-      windowSize: _defaultExpandedWindowSize,
+      windowSize: expandedWindowSize,
       displayBounds: displayBounds,
     ),
     collapsed: topCenterBounds(
