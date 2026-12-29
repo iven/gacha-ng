@@ -48,9 +48,13 @@ double _cubicPeak(Cubic curve) {
 
 final double _expandPeak = _cubicPeak(expandCurve);
 
+Rect _boundsAt(WindowGeometry geometry, double t) {
+  return Rect.lerp(geometry.collapsed, geometry.expanded, t)!;
+}
+
 /// Largest bounds [WindowTransition] can produce while animating [geometry].
 Rect maxTransitionBounds(WindowGeometry geometry) {
-  return Rect.lerp(geometry.collapsed, geometry.expanded, _expandPeak)!;
+  return _boundsAt(geometry, _expandPeak);
 }
 
 class _HostTickerProvider implements TickerProvider {
@@ -114,11 +118,7 @@ class WindowTransition {
     _boundsScheduled = false;
     do {
       _applyFinalBounds = false;
-      final bounds = Rect.lerp(
-        _geometry.collapsed,
-        _geometry.expanded,
-        animation.value,
-      )!;
+      final bounds = _boundsAt(_geometry, animation.value);
       _applyingBounds = true;
       try {
         applyBounds(bounds);
