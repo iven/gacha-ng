@@ -4,47 +4,68 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 const Duration _dwellDuration = Duration(milliseconds: 250);
+const Duration _autoCollapseDelay = Duration(milliseconds: 500);
+
+enum _HoverMode { hover, leave }
 
 class HoverTrigger {
-  HoverTrigger({required this.onHover}) {
+  HoverTrigger({required this.onHover, required this.onLeave}) {
     WidgetsFlutterBinding.ensureInitialized();
     GestureBinding.instance.pointerRouter.addGlobalRoute(_handlePointerEvent);
   }
 
   final VoidCallback onHover;
+  final VoidCallback onLeave;
 
-  bool _enabled = false;
-  Timer? _dwellTimer;
+  _HoverMode? _mode;
+  Timer? _timer;
 
-  void enable() {
-    _enabled = true;
+  void watchHover() {
+    _mode = _HoverMode.hover;
+    _cancelTimer();
+  }
+
+  void watchLeave() {
+    _mode = _HoverMode.leave;
+    _cancelTimer();
   }
 
   void disable() {
-    _enabled = false;
-    _cancelDwell();
+    _mode = null;
+    _cancelTimer();
   }
 
   void _handlePointerEvent(PointerEvent event) {
-    if (!_enabled) return;
+    final mode = _mode;
+    if (mode == null) return;
+
     if (event is PointerAddedEvent || event is PointerHoverEvent) {
-      _startDwell();
+      if (mode == _HoverMode.hover) {
+        _timer ??= Timer(_dwellDuration, _handleHoverElapsed);
+      } else {
+        _cancelTimer();
+      }
     } else if (event is PointerRemovedEvent) {
-      _cancelDwell();
+      if (mode == _HoverMode.leave) {
+        _timer ??= Timer(_autoCollapseDelay, _handleLeaveElapsed);
+      } else {
+        _cancelTimer();
+      }
     }
   }
 
-  void _startDwell() {
-    _dwellTimer ??= Timer(_dwellDuration, _handleDwellElapsed);
-  }
-
-  void _handleDwellElapsed() {
-    _dwellTimer = null;
+  void _handleHoverElapsed() {
+    _timer = null;
     onHover();
   }
 
-  void _cancelDwell() {
-    _dwellTimer?.cancel();
-    _dwellTimer = null;
+  void _handleLeaveElapsed() {
+    _timer = null;
+    onLeave();
+  }
+
+  void _cancelTimer() {
+    _timer?.cancel();
+    _timer = null;
   }
 }

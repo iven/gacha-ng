@@ -14,10 +14,10 @@ void main() {
     tester,
   ) async {
     var hoverCount = 0;
-    final trigger = HoverTrigger(onHover: () => hoverCount++);
+    final trigger = HoverTrigger(onHover: () => hoverCount++, onLeave: () {});
     addTearDown(trigger.disable);
 
-    trigger.enable();
+    trigger.watchHover();
     _dispatch(const PointerAddedEvent(position: _inside));
     await tester.pump(const Duration(milliseconds: 249));
     expect(hoverCount, 0);
@@ -28,10 +28,10 @@ void main() {
 
   testWidgets('does not reset dwell while moving inside', (tester) async {
     var hoverCount = 0;
-    final trigger = HoverTrigger(onHover: () => hoverCount++);
+    final trigger = HoverTrigger(onHover: () => hoverCount++, onLeave: () {});
     addTearDown(trigger.disable);
 
-    trigger.enable();
+    trigger.watchHover();
     _dispatch(const PointerHoverEvent(position: _inside));
     await tester.pump(const Duration(milliseconds: 100));
     _dispatch(const PointerHoverEvent(position: _inside));
@@ -46,10 +46,10 @@ void main() {
     tester,
   ) async {
     var hoverCount = 0;
-    final trigger = HoverTrigger(onHover: () => hoverCount++);
+    final trigger = HoverTrigger(onHover: () => hoverCount++, onLeave: () {});
     addTearDown(trigger.disable);
 
-    trigger.enable();
+    trigger.watchHover();
     _dispatch(const PointerAddedEvent(position: _inside));
     await tester.pump(const Duration(milliseconds: 100));
     _dispatch(const PointerRemovedEvent(position: _outside));
@@ -67,10 +67,10 @@ void main() {
     tester,
   ) async {
     var hoverCount = 0;
-    final trigger = HoverTrigger(onHover: () => hoverCount++);
+    final trigger = HoverTrigger(onHover: () => hoverCount++, onLeave: () {});
     addTearDown(trigger.disable);
 
-    trigger.enable();
+    trigger.watchHover();
     _dispatch(const PointerAddedEvent(position: _inside));
     await tester.pump(const Duration(milliseconds: 100));
     trigger.disable();
@@ -78,5 +78,73 @@ void main() {
     _dispatch(const PointerHoverEvent(position: _inside));
     await tester.pump(const Duration(milliseconds: 300));
     expect(hoverCount, 0);
+  });
+
+  testWidgets('starts collapse timer on leave and collapses after 500ms', (
+    tester,
+  ) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(onHover: () {}, onLeave: () => leaveCount++);
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump(const Duration(milliseconds: 499));
+    expect(leaveCount, 0);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(leaveCount, 1);
+  });
+
+  testWidgets('cancels collapse timer on re-entry', (tester) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(onHover: () {}, onLeave: () => leaveCount++);
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump(const Duration(milliseconds: 300));
+    _dispatch(const PointerHoverEvent(position: _inside));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(leaveCount, 0);
+  });
+
+  testWidgets('switching mode cancels pending timer', (tester) async {
+    var hoverCount = 0;
+    var leaveCount = 0;
+    final trigger = HoverTrigger(
+      onHover: () => hoverCount++,
+      onLeave: () => leaveCount++,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerAddedEvent(position: _inside));
+    await tester.pump(const Duration(milliseconds: 100));
+    trigger.watchLeave();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(hoverCount, 0);
+
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump(const Duration(milliseconds: 100));
+    trigger.watchHover();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(leaveCount, 0);
+  });
+
+  testWidgets('disable cancels collapse timer and ignores pointer events', (
+    tester,
+  ) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(onHover: () {}, onLeave: () => leaveCount++);
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump(const Duration(milliseconds: 100));
+    trigger.disable();
+    _dispatch(const PointerHoverEvent(position: _inside));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(leaveCount, 0);
   });
 }
