@@ -20,7 +20,7 @@ class QuakySurface extends StatelessWidget {
       builder: (context, child) {
         final progress = animation.value;
         final visible = progress.clamp(0.0, 1.0);
-        final blur = visible == 0 ? 0.0 : 10 * (1 - visible);
+        final blur = 10 * (1 - visible);
         Widget content = child!;
         if (blur > 0) {
           content = ImageFiltered(
@@ -39,12 +39,7 @@ class QuakySurface extends StatelessWidget {
               // Match the window's overshoot so the surface fills it.
               scaleY: progress > 1 ? progress : 0.6 + 0.4 * visible,
               alignment: Alignment.topCenter,
-              child: Opacity(
-                // Keep the collapsed 1px line fully opaque; the host fades the
-                // whole window to 1/255.
-                opacity: visible == 0 ? 1 : visible,
-                child: content,
-              ),
+              child: Opacity(opacity: visible, child: content),
             ),
           ),
         );

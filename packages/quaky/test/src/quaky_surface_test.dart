@@ -31,14 +31,13 @@ void main() {
     await tester.pumpWidget(buildSurface(progress: 0, windowHeight: 1));
 
     expect(tester.getSize(find.byKey(contentKey)), const Size(360, 480));
-    expect(find.byType(ImageFiltered), findsNothing);
     final opacity = tester.widget<Opacity>(
       find.descendant(
         of: find.byType(QuakySurface),
         matching: find.byType(Opacity),
       ),
     );
-    expect(opacity.opacity, 1);
+    expect(opacity.opacity, 0);
   });
 
   testWidgets('fades, blurs and scales content with transition progress', (
