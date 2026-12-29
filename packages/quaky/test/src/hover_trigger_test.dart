@@ -75,6 +75,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     trigger.disable();
     _dispatch(const PointerRemovedEvent(position: _outside));
+    _dispatch(const PointerHoverEvent(position: _inside));
     await tester.pump(const Duration(milliseconds: 300));
     expect(hoverCount, 0);
   });
