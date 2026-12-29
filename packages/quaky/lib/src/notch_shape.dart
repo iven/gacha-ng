@@ -1,31 +1,33 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 const double _topCornerRadius = 15;
 const double _bottomCornerRadius = 20;
 
 /// Builds the DynamicNotchKit notch outline fitted to [size].
+///
+/// The corner radii shrink proportionally when [size] is shorter than their
+/// sum, keeping the outline free of self-intersections at intermediate window
+/// heights.
 Path notchPath(Size size) {
   final width = size.width;
   final height = size.height;
+  final scale = math.min(
+    1.0,
+    height / (_topCornerRadius + _bottomCornerRadius),
+  );
+  final top = _topCornerRadius * scale;
+  final bottom = _bottomCornerRadius * scale;
   return Path()
     ..moveTo(0, 0)
-    ..quadraticBezierTo(_topCornerRadius, 0, _topCornerRadius, _topCornerRadius)
-    ..lineTo(_topCornerRadius, height - _bottomCornerRadius)
-    ..quadraticBezierTo(
-      _topCornerRadius,
-      height,
-      _topCornerRadius + _bottomCornerRadius,
-      height,
-    )
-    ..lineTo(width - _topCornerRadius - _bottomCornerRadius, height)
-    ..quadraticBezierTo(
-      width - _topCornerRadius,
-      height,
-      width - _topCornerRadius,
-      height - _bottomCornerRadius,
-    )
-    ..lineTo(width - _topCornerRadius, _topCornerRadius)
-    ..quadraticBezierTo(width - _topCornerRadius, 0, width, 0)
+    ..quadraticBezierTo(top, 0, top, top)
+    ..lineTo(top, height - bottom)
+    ..quadraticBezierTo(top, height, top + bottom, height)
+    ..lineTo(width - top - bottom, height)
+    ..quadraticBezierTo(width - top, height, width - top, height - bottom)
+    ..lineTo(width - top, top)
+    ..quadraticBezierTo(width - top, 0, width, 0)
     ..close();
 }
 

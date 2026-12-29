@@ -34,6 +34,17 @@ void main() {
     expect(path.contains(const Offset(100, 50)), isTrue);
   });
 
+  test('scales corner radii down when height is below their sum', () {
+    final path = notchPath(const Size(360, 17));
+
+    expect(path.contains(const Offset(3, 1)), isFalse);
+    expect(path.contains(const Offset(6, 1)), isTrue);
+    expect(path.contains(const Offset(357, 1)), isFalse);
+    expect(path.contains(const Offset(354, 1)), isTrue);
+    expect(path.contains(const Offset(180, 8)), isTrue);
+    expect(path.contains(const Offset(180, 17.1)), isFalse);
+  });
+
   test('collapsed height uses the same shape without special cases', () {
     expect(() => notchPath(const Size(360, 1)), returnsNormally);
   });
