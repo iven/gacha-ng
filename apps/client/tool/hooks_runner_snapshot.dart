@@ -70,6 +70,51 @@ void rewriteSnapshotRoots(
   }
 }
 
+/// Replaces [target] with [replacement], backing up an existing [target]
+/// beside it and restoring the backup if the swap fails.
+///
+/// Deletes the backup after a successful swap.
+void replaceDirectory(Directory replacement, Directory target) {
+  final backup = target.existsSync()
+      ? Directory(
+          uniquePath(
+            Directory(target.parent.path),
+            '${_baseName(target.path)}.old',
+          ),
+        )
+      : null;
+  if (backup != null) {
+    target.renameSync(backup.path);
+  }
+  try {
+    replacement.renameSync(target.path);
+  } on Object {
+    if (backup != null) {
+      backup.renameSync(target.path);
+    }
+    rethrow;
+  }
+  if (backup != null) {
+    deleteDirectoryIfExists(backup);
+  }
+}
+
+/// Returns a unique path under [parent] starting with [prefix].
+String uniquePath(Directory parent, String prefix) =>
+    '${parent.path}/$prefix-$pid-${DateTime.now().microsecondsSinceEpoch}';
+
+/// Deletes [directory] recursively, ignoring cleanup failures.
+void deleteDirectoryIfExists(Directory directory) {
+  if (!directory.existsSync()) {
+    return;
+  }
+  try {
+    directory.deleteSync(recursive: true);
+  } on FileSystemException {
+    // Leave cleanup failures for the next run.
+  }
+}
+
 /// Checks JSON metadata and the hook outputs it records under [snapshot].
 void validateSnapshot(Directory snapshot) {
   final files = <File>[];

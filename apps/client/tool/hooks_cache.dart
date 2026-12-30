@@ -46,7 +46,7 @@ class HooksCache {
     }
     final sourceRoot = _readSourceRoot();
     final temp = Directory(
-      _uniquePath(
+      uniquePath(
         Directory('${worktreeRoot.path}/.dart_tool'),
         '$_snapshotDirName.tmp',
       ),
@@ -59,27 +59,10 @@ class HooksCache {
         targetRoot: worktreeRoot.path,
       );
       validateSnapshot(temp);
-      if (!target.existsSync()) {
-        temp.renameSync(target.path);
-        return true;
-      }
-      final backup = Directory(
-        _uniquePath(
-          Directory('${worktreeRoot.path}/.dart_tool'),
-          '$_snapshotDirName.old',
-        ),
-      );
-      target.renameSync(backup.path);
-      try {
-        temp.renameSync(target.path);
-      } on Object {
-        backup.renameSync(target.path);
-        rethrow;
-      }
-      _deleteIfExists(backup);
+      replaceDirectory(temp, target);
       return true;
     } finally {
-      _deleteIfExists(temp);
+      deleteDirectoryIfExists(temp);
     }
   }
 
@@ -92,33 +75,16 @@ class HooksCache {
       return false;
     }
     gitCommonDir.createSync(recursive: true);
-    final temp = Directory(_uniquePath(gitCommonDir, '$_cacheDirName.tmp'));
-    final backup = Directory(_uniquePath(gitCommonDir, '$_cacheDirName.old'));
-    var movedOldCache = false;
+    final temp = Directory(uniquePath(gitCommonDir, '$_cacheDirName.tmp'));
     try {
       copySnapshot(source, Directory('${temp.path}/$_snapshotDirName'));
       validateSnapshot(Directory('${temp.path}/$_snapshotDirName'));
       File('${temp.path}/$_sourceRootFileName')
           .writeAsStringSync('${worktreeRoot.path}\n', flush: true);
-      if (cacheDir.existsSync()) {
-        cacheDir.renameSync(backup.path);
-        movedOldCache = true;
-      }
-      try {
-        temp.renameSync(cacheDir.path);
-      } on Object {
-        if (movedOldCache) {
-          backup.renameSync(cacheDir.path);
-          movedOldCache = false;
-        }
-        rethrow;
-      }
-      if (movedOldCache) {
-        _deleteIfExists(backup);
-      }
+      replaceDirectory(temp, cacheDir);
       return true;
     } finally {
-      _deleteIfExists(temp);
+      deleteDirectoryIfExists(temp);
     }
   }
 
@@ -133,20 +99,6 @@ class HooksCache {
     return root;
   }
 }
-
-void _deleteIfExists(Directory directory) {
-  if (!directory.existsSync()) {
-    return;
-  }
-  try {
-    directory.deleteSync(recursive: true);
-  } on FileSystemException {
-    // Leave cleanup failures for the next run.
-  }
-}
-
-String _uniquePath(Directory parent, String prefix) =>
-    '${parent.path}/$prefix-$pid-${DateTime.now().microsecondsSinceEpoch}';
 
 int runCli(List<String> args) {
   final cwd = Directory.current;
