@@ -48,4 +48,42 @@ void main() {
   test('collapsed height uses the same shape without special cases', () {
     expect(() => notchPath(const Size(360, 1)), returnsNormally);
   });
+
+  test(
+    'notchHeightForProgress interpolates between collapsed and expanded',
+    () {
+      expect(notchHeightForProgress(0), 1);
+      expect(notchHeightForProgress(0.5), 240.5);
+      expect(notchHeightForProgress(1), 480);
+    },
+  );
+
+  test('notchOutline samples the notch contour into a closed polygon', () {
+    const size = Size(360, 480);
+    final points = notchOutline(size);
+
+    expect(points, hasLength(36));
+    expect(points.first, Offset.zero);
+    expect(points.last, const Offset(360, 0));
+    expect(points, contains(const Offset(15, 15)));
+    expect(points, contains(const Offset(15, 460)));
+    expect(points, contains(const Offset(35, 480)));
+    expect(points, contains(const Offset(325, 480)));
+    expect(points, contains(const Offset(345, 460)));
+    expect(points, contains(const Offset(345, 15)));
+    for (final point in points) {
+      expect(point.dx, inInclusiveRange(0, size.width));
+      expect(point.dy, inInclusiveRange(0, size.height));
+    }
+  });
+
+  test('notchOutline builds a valid polygon at collapsed height', () {
+    final points = notchOutline(const Size(360, 1));
+
+    expect(points, hasLength(36));
+    for (final point in points) {
+      expect(point.dx, inInclusiveRange(0, 360));
+      expect(point.dy, inInclusiveRange(0, 1));
+    }
+  });
 }

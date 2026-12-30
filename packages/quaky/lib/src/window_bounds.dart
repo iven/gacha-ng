@@ -1,14 +1,7 @@
 import 'dart:ui';
 
 const Size expandedWindowSize = Size(360, 480);
-const Size _defaultCollapsedWindowSize = Size(360, 1);
-
-class WindowGeometry {
-  const WindowGeometry({required this.expanded, required this.collapsed});
-
-  final Rect expanded;
-  final Rect collapsed;
-}
+const Size collapsedWindowSize = Size(360, 1);
 
 Rect topCenterBounds({required Size windowSize, required Rect displayBounds}) {
   // Align to the physical top edge (not work area) for a top-anchored panel.
@@ -17,18 +10,5 @@ Rect topCenterBounds({required Size windowSize, required Rect displayBounds}) {
     displayBounds.top,
     windowSize.width,
     windowSize.height,
-  );
-}
-
-WindowGeometry resolveWindowGeometry({required Rect displayBounds}) {
-  return WindowGeometry(
-    expanded: topCenterBounds(
-      windowSize: expandedWindowSize,
-      displayBounds: displayBounds,
-    ),
-    collapsed: topCenterBounds(
-      windowSize: _defaultCollapsedWindowSize,
-      displayBounds: displayBounds,
-    ),
   );
 }
