@@ -7,10 +7,8 @@ import 'package:window_manager/window_manager.dart';
 import 'hover_trigger.dart';
 import 'window_bounds.dart';
 import 'window_shape.dart';
+import 'window_shadow.dart';
 import 'window_transition.dart';
-
-// Non-zero alpha keeps the layered Windows window hit-testable for pointer events.
-const double _collapsedOpacity = 1 / 255;
 
 enum _WindowState { collapsed, expanded }
 
@@ -25,16 +23,17 @@ class QuakyWindowHost {
 
   late final WindowTransition _transition = WindowTransition(
     onCompleted: () => _window.focus(),
-    onDismissed: () => _window.opacity = _collapsedOpacity,
   );
 
   late Window _window;
   Rect? _fixedBounds;
   WindowShapeController? _windowShape;
+  WindowShadowController? _windowShadow;
 
   late final HoverTrigger _hoverTrigger = HoverTrigger(
     onHover: expand,
     onLeave: collapse,
+    onHoveringChanged: _handleHoveringChanged,
   );
 
   _WindowState _state = _WindowState.collapsed;
@@ -49,7 +48,13 @@ class QuakyWindowHost {
   void collapse() => _switchTo(_WindowState.collapsed);
 
   void _handleAnimationChanged() {
-    _windowShape?.update(_transition.animation.value);
+    final progress = _transition.animation.value;
+    _windowShape?.update(progress);
+    _windowShadow?.updateProgress(progress);
+  }
+
+  void _handleHoveringChanged(bool hovering) {
+    _windowShadow?.setHovering(hovering);
   }
 
   void _switchTo(_WindowState target) {
@@ -108,7 +113,6 @@ class QuakyWindowHost {
   void _expand() {
     final first = !_initialized;
     _window.isNonActivating = false;
-    _window.opacity = 1;
     if (first && !_window.isVisible) {
       _window.show();
     }
@@ -128,7 +132,6 @@ class QuakyWindowHost {
     }
     _window.isNonActivating = true;
     if (first) {
-      _window.opacity = _collapsedOpacity;
       _window.showInactive();
     } else {
       _transition.collapse();
@@ -149,6 +152,8 @@ class QuakyWindowHost {
     _fixedBounds = bounds;
     _applyBounds(bounds);
     _windowShape = WindowShapeController(_window, progress: 0);
+    _windowShadow = WindowShadowController(_window, progress: 0);
+    _window.hasShadow = true;
   }
 
   void _applyBounds(Rect bounds) {

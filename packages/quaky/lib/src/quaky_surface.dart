@@ -51,7 +51,9 @@ class QuakySurface extends StatelessWidget {
                   scaleY: progress > 1 ? progress : 0.6 + 0.4 * visible,
                   alignment: Alignment.topCenter,
                   child: ColoredBox(
-                    color: backgroundColor,
+                    color: visible == 0
+                        ? const Color(0x00000000)
+                        : backgroundColor,
                     child: Opacity(opacity: visible, child: content),
                   ),
                 ),

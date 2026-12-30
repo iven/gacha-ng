@@ -147,4 +147,78 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(leaveCount, 0);
   });
+
+  testWidgets('reports hovering changes only when state changes', (
+    tester,
+  ) async {
+    final hovering = <bool>[];
+    final trigger = HoverTrigger(
+      onHover: () {},
+      onLeave: () {},
+      onHoveringChanged: hovering.add,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerAddedEvent(position: _inside));
+    expect(hovering, [true]);
+
+    _dispatch(const PointerHoverEvent(position: _inside));
+    expect(hovering, [true]);
+
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    expect(hovering, [true, false]);
+
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    expect(hovering, [true, false]);
+  });
+
+  testWidgets('preserves hovering state when switching modes', (tester) async {
+    final hovering = <bool>[];
+    final trigger = HoverTrigger(
+      onHover: () {},
+      onLeave: () {},
+      onHoveringChanged: hovering.add,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerAddedEvent(position: _inside));
+    trigger.watchLeave();
+    expect(hovering, [true]);
+
+    _dispatch(const PointerHoverEvent(position: _inside));
+    expect(hovering, [true]);
+
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    trigger.watchHover();
+    expect(hovering, [true, false]);
+
+    _dispatch(const PointerHoverEvent(position: _inside));
+    expect(hovering, [true, false, true]);
+  });
+
+  testWidgets('disable resets hovering state', (tester) async {
+    final hovering = <bool>[];
+    final trigger = HoverTrigger(
+      onHover: () {},
+      onLeave: () {},
+      onHoveringChanged: hovering.add,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerAddedEvent(position: _inside));
+    expect(hovering, [true]);
+
+    trigger.disable();
+    expect(hovering, [true, false]);
+
+    _dispatch(const PointerHoverEvent(position: _inside));
+    expect(hovering, [true, false]);
+
+    trigger.watchHover();
+    _dispatch(const PointerHoverEvent(position: _inside));
+    expect(hovering, [true, false, true]);
+  });
 }

@@ -76,6 +76,13 @@ void main() {
         (widget) =>
             widget is ColoredBox && widget.color == const Color(0xFFFFFFFF),
       ),
+      findsNothing,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is ColoredBox && widget.color == const Color(0x00000000),
+      ),
       findsOneWidget,
     );
     final opacity = tester.widget<Opacity>(
@@ -105,6 +112,13 @@ void main() {
       ),
     );
     expect(opacity.opacity, 0.5);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is ColoredBox && widget.color == const Color(0xFFFFFFFF),
+      ),
+      findsOneWidget,
+    );
     final transform = tester.widget<Transform>(
       find.descendant(
         of: find.byType(QuakySurface),
