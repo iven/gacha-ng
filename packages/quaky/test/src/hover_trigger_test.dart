@@ -227,12 +227,12 @@ void main() {
   ) async {
     var hoverCount = 0;
     var leaveCount = 0;
-    final inside = <bool>[];
+    final pointers = <Offset?>[];
     final trigger = HoverTrigger(
       onHover: () => hoverCount++,
       onLeave: () => leaveCount++,
       isInside: (position) => position.dx < 480,
-      onInsideChanged: inside.add,
+      onPointer: pointers.add,
     );
     addTearDown(trigger.disable);
 
@@ -240,33 +240,37 @@ void main() {
     _dispatch(const PointerHoverEvent(position: Offset(600, 10)));
     await tester.pump(const Duration(milliseconds: 250));
     expect(hoverCount, 0);
-    expect(inside, [false]);
+    expect(pointers, [const Offset(600, 10)]);
 
     _dispatch(const PointerHoverEvent(position: Offset(100, 10)));
     await tester.pump(const Duration(milliseconds: 250));
     expect(hoverCount, 1);
-    expect(inside, [false, true]);
+    expect(pointers, [const Offset(600, 10), const Offset(100, 10)]);
     expect(leaveCount, 0);
 
     trigger.watchLeave();
     _dispatch(const PointerHoverEvent(position: Offset(600, 10)));
     await tester.pump(const Duration(milliseconds: 500));
     expect(leaveCount, 1);
-    expect(inside, [false, true, false]);
+    expect(pointers, [
+      const Offset(600, 10),
+      const Offset(100, 10),
+      const Offset(600, 10),
+    ]);
   });
 
   testWidgets('reports pointer removal', (tester) async {
-    var removed = 0;
+    final pointers = <Offset?>[];
     final trigger = HoverTrigger(
       onHover: () {},
       onLeave: () {},
-      onPointerRemoved: () => removed++,
+      onPointer: pointers.add,
     );
     addTearDown(trigger.disable);
 
     trigger.watchHover();
     _dispatch(const PointerAddedEvent(position: _inside));
     _dispatch(const PointerRemovedEvent(position: _outside));
-    expect(removed, 1);
+    expect(pointers, [_inside, null]);
   });
 }

@@ -14,23 +14,20 @@ class QuakySurface extends StatelessWidget {
   const QuakySurface({
     super.key,
     required this.animation,
-    this.shadowStyle,
+    required this.shadowStyle,
     required this.backgroundColor,
     required this.child,
   });
 
   final Animation<double> animation;
-  final ValueListenable<NotchShadowStyle>? shadowStyle;
+  final ValueListenable<NotchShadowStyle> shadowStyle;
   final Color backgroundColor;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final style = shadowStyle;
     return AnimatedBuilder(
-      animation: style == null
-          ? animation
-          : Listenable.merge([animation, style]),
+      animation: Listenable.merge([animation, shadowStyle]),
       child: Padding(padding: notchContentPadding, child: child),
       builder: (context, child) {
         final progress = animation.value;
@@ -61,13 +58,13 @@ class QuakySurface extends StatelessWidget {
             ),
           ),
         );
-        final shadow = style?.value;
+        final shadow = shadowStyle.value;
         return Align(
           alignment: Alignment.topCenter,
           child: SizedBox(
             width: expandedWindowSize.width,
             height: height,
-            child: shadow == null || shadow.opacity <= 0
+            child: shadow.opacity <= 0
                 ? surface
                 : Stack(
                     alignment: Alignment.topLeft,
@@ -76,7 +73,6 @@ class QuakySurface extends StatelessWidget {
                     children: [
                       CustomPaint(
                         painter: _NotchShadowPainter(
-                          height: height,
                           opacity: shadow.opacity,
                           blurRadius: shadow.blurRadius,
                         ),
@@ -92,24 +88,19 @@ class QuakySurface extends StatelessWidget {
 }
 
 class _NotchShadowPainter extends CustomPainter {
-  const _NotchShadowPainter({
-    required this.height,
-    required this.opacity,
-    required this.blurRadius,
-  });
+  const _NotchShadowPainter({required this.opacity, required this.blurRadius});
 
-  final double height;
   final double opacity;
   final double blurRadius;
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Match the previous native shadow's three box-blur passes of radius
-    // ceil(blur / 3).
+    // Approximate three box-blur passes of radius ceil(blur / 3) with one
+    // Gaussian.
     final radius = (blurRadius / 3).ceil();
     final sigma = math.sqrt(radius * (radius + 1));
     canvas.drawPath(
-      notchPath(Size(size.width, height)),
+      notchPath(size),
       Paint()
         ..color = Color.fromRGBO(0, 0, 0, opacity)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, sigma),
@@ -118,8 +109,7 @@ class _NotchShadowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _NotchShadowPainter oldDelegate) {
-    return oldDelegate.height != height ||
-        oldDelegate.opacity != opacity ||
+    return oldDelegate.opacity != opacity ||
         oldDelegate.blurRadius != blurRadius;
   }
 }

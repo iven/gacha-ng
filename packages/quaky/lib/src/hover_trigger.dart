@@ -14,8 +14,7 @@ class HoverTrigger {
     required this.onLeave,
     this.onHoveringChanged,
     this.isInside,
-    this.onInsideChanged,
-    this.onPointerRemoved,
+    this.onPointer,
   }) {
     WidgetsFlutterBinding.ensureInitialized();
     GestureBinding.instance.pointerRouter.addGlobalRoute(_handlePointerEvent);
@@ -25,8 +24,7 @@ class HoverTrigger {
   final VoidCallback onLeave;
   final ValueChanged<bool>? onHoveringChanged;
   final bool Function(Offset position)? isInside;
-  final ValueChanged<bool>? onInsideChanged;
-  final VoidCallback? onPointerRemoved;
+  final ValueChanged<Offset?>? onPointer;
 
   _HoverMode? _mode;
   Timer? _timer;
@@ -54,7 +52,7 @@ class HoverTrigger {
 
     if (event is PointerAddedEvent || event is PointerHoverEvent) {
       final inside = isInside?.call(event.localPosition) ?? true;
-      onInsideChanged?.call(inside);
+      onPointer?.call(event.localPosition);
       if (inside) {
         _setHovering(true);
         if (mode == _HoverMode.hover) {
@@ -66,7 +64,7 @@ class HoverTrigger {
         _handleLeave();
       }
     } else if (event is PointerRemovedEvent) {
-      onPointerRemoved?.call();
+      onPointer?.call(null);
       _handleLeave();
     }
   }

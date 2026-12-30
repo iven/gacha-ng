@@ -39,7 +39,9 @@ void main() {
           height: fixedWindowHeight,
           child: QuakySurface(
             animation: AlwaysStoppedAnimation(progress),
-            shadowStyle: shadowStyle,
+            shadowStyle:
+                shadowStyle ??
+                ValueNotifier<NotchShadowStyle>((opacity: 0, blurRadius: 10)),
             backgroundColor: const Color(0xFFFFFFFF),
             child: const ColoredBox(color: Color(0xFF000000), key: contentKey),
           ),

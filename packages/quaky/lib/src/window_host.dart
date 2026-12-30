@@ -6,9 +6,8 @@ import 'package:nativeapi/nativeapi.dart' show DisplayManager;
 import 'package:window_manager/window_manager.dart';
 
 import 'hover_trigger.dart';
-import 'notch_shape.dart';
 import 'window_bounds.dart';
-import 'window_shape.dart';
+import 'window_input_region.dart';
 import 'window_shadow.dart';
 import 'window_transition.dart';
 
@@ -29,7 +28,7 @@ class QuakyWindowHost {
 
   late Window _window;
   Rect? _fixedBounds;
-  WindowShapeController? _windowShape;
+  WindowInputRegion? _inputRegion;
   WindowShadowController? _windowShadow;
   final ValueNotifier<NotchShadowStyle> _shadowStyle = ValueNotifier((
     opacity: 0,
@@ -40,14 +39,12 @@ class QuakyWindowHost {
     onHover: expand,
     onLeave: collapse,
     onHoveringChanged: _handleHoveringChanged,
-    isInside: _isInsideNotch,
-    onInsideChanged: _handleInsideChanged,
-    onPointerRemoved: _handlePointerRemoved,
+    isInside: _inputRegion?.contains,
+    onPointer: _inputRegion?.updatePointer,
   );
 
   _WindowState _state = _WindowState.collapsed;
   bool _initialized = false;
-  bool _mousePassThrough = false;
 
   static bool get isSupported => Platform.isLinux || Platform.isWindows;
 
@@ -61,36 +58,12 @@ class QuakyWindowHost {
 
   void _handleAnimationChanged() {
     final progress = _transition.animation.value;
-    _windowShape?.update(progress);
+    _inputRegion?.updateProgress(progress);
     _windowShadow?.updateProgress(progress);
   }
 
   void _handleHoveringChanged(bool hovering) {
     _windowShadow?.setHovering(hovering);
-  }
-
-  bool _isInsideNotch(Offset position) {
-    final size = Size(
-      expandedWindowSize.width,
-      notchHeightForProgress(_transition.animation.value),
-    );
-    return notchPath(size).contains(position);
-  }
-
-  void _handleInsideChanged(bool inside) {
-    _setMousePassThrough(!inside);
-  }
-
-  void _handlePointerRemoved() {
-    _setMousePassThrough(false);
-  }
-
-  void _setMousePassThrough(bool passThrough) {
-    if (!Platform.isWindows || _mousePassThrough == passThrough) return;
-    if (!_window.setIgnoreMouseEvents(passThrough, passThrough)) {
-      throw StateError('Failed to update mouse pass-through.');
-    }
-    _mousePassThrough = passThrough;
   }
 
   void _switchTo(_WindowState target) {
@@ -188,15 +161,7 @@ class QuakyWindowHost {
     _fixedBounds = bounds;
     _applyBounds(bounds);
     _windowShadow = WindowShadowController(progress: 0, style: _shadowStyle);
-    if (Platform.isLinux) {
-      // Linux can restrict pointer input to the notch without clipping drawing.
-      _windowShape = WindowShapeController(_window, progress: 0);
-    } else {
-      // Windows setShape clips rendering as well as input, which would clip the
-      // Flutter-drawn shadow. Filter hover in Flutter and pass mouse events
-      // through outside the notch instead.
-      _setMousePassThrough(true);
-    }
+    _inputRegion = WindowInputRegion(_window, progress: 0);
   }
 
   void _applyBounds(Rect bounds) {
