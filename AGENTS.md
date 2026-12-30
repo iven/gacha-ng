@@ -52,9 +52,6 @@ multi-section structure unless explicitly requested.
   Test data files go in `tests/fixtures/`.
 - Unit tests live in `#[cfg(test)]` in the file under test; anything needing a
   real router goes in `apps/server/tests/`.
-- One primary type per file, named after it. A file > ~200 lines is a split
-  signal: redesign along functional lines instead of relocating the latest
-  addition.
 
 ## Working rules
 
