@@ -147,4 +147,130 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(leaveCount, 0);
   });
+
+  testWidgets('reports hovering changes only when state changes', (
+    tester,
+  ) async {
+    final hovering = <bool>[];
+    final trigger = HoverTrigger(
+      onHover: () {},
+      onLeave: () {},
+      onHoveringChanged: hovering.add,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerAddedEvent(position: _inside));
+    expect(hovering, [true]);
+
+    _dispatch(const PointerHoverEvent(position: _inside));
+    expect(hovering, [true]);
+
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    expect(hovering, [true, false]);
+
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    expect(hovering, [true, false]);
+  });
+
+  testWidgets('preserves hovering state when switching modes', (tester) async {
+    final hovering = <bool>[];
+    final trigger = HoverTrigger(
+      onHover: () {},
+      onLeave: () {},
+      onHoveringChanged: hovering.add,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerAddedEvent(position: _inside));
+    trigger.watchLeave();
+    expect(hovering, [true]);
+
+    _dispatch(const PointerHoverEvent(position: _inside));
+    expect(hovering, [true]);
+
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    trigger.watchHover();
+    expect(hovering, [true, false]);
+
+    _dispatch(const PointerHoverEvent(position: _inside));
+    expect(hovering, [true, false, true]);
+  });
+
+  testWidgets('disable resets hovering state', (tester) async {
+    final hovering = <bool>[];
+    final trigger = HoverTrigger(
+      onHover: () {},
+      onLeave: () {},
+      onHoveringChanged: hovering.add,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerAddedEvent(position: _inside));
+    expect(hovering, [true]);
+
+    trigger.disable();
+    expect(hovering, [true, false]);
+
+    _dispatch(const PointerHoverEvent(position: _inside));
+    expect(hovering, [true, false]);
+
+    trigger.watchHover();
+    _dispatch(const PointerHoverEvent(position: _inside));
+    expect(hovering, [true, false, true]);
+  });
+
+  testWidgets('ignores pointer events outside the notch outline', (
+    tester,
+  ) async {
+    var hoverCount = 0;
+    var leaveCount = 0;
+    final pointers = <Offset?>[];
+    final trigger = HoverTrigger(
+      onHover: () => hoverCount++,
+      onLeave: () => leaveCount++,
+      isInside: (position) => position.dx < 480,
+      onPointer: pointers.add,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerHoverEvent(position: Offset(600, 10)));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(hoverCount, 0);
+    expect(pointers, [const Offset(600, 10)]);
+
+    _dispatch(const PointerHoverEvent(position: Offset(100, 10)));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(hoverCount, 1);
+    expect(pointers, [const Offset(600, 10), const Offset(100, 10)]);
+    expect(leaveCount, 0);
+
+    trigger.watchLeave();
+    _dispatch(const PointerHoverEvent(position: Offset(600, 10)));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(leaveCount, 1);
+    expect(pointers, [
+      const Offset(600, 10),
+      const Offset(100, 10),
+      const Offset(600, 10),
+    ]);
+  });
+
+  testWidgets('reports pointer removal', (tester) async {
+    final pointers = <Offset?>[];
+    final trigger = HoverTrigger(
+      onHover: () {},
+      onLeave: () {},
+      onPointer: pointers.add,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerAddedEvent(position: _inside));
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    expect(pointers, [_inside, null]);
+  });
 }

@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+
+import 'host_ticker_provider.dart';
 
 const Duration _duration = Duration(milliseconds: 400);
 const Cubic expandCurve = Cubic(0.175, 0.885, 0.32, 1.15);
@@ -51,18 +52,11 @@ Size maxTransitionSize({required Size expanded, required Size collapsed}) {
   return Size.lerp(collapsed, expanded, _expandPeak)!;
 }
 
-class _HostTickerProvider implements TickerProvider {
-  const _HostTickerProvider();
-
-  @override
-  Ticker createTicker(TickerCallback onTick) => Ticker(onTick);
-}
-
 /// Animates the expand and collapse transition.
 class WindowTransition {
-  WindowTransition({required this.onCompleted, required this.onDismissed}) {
+  WindowTransition({required this.onCompleted}) {
     _controller = AnimationController(
-      vsync: const _HostTickerProvider(),
+      vsync: const HostTickerProvider(),
       duration: _duration,
     )..addStatusListener(_handleStatus);
     animation = CurvedAnimation(
@@ -73,7 +67,6 @@ class WindowTransition {
   }
 
   final VoidCallback onCompleted;
-  final VoidCallback onDismissed;
 
   late final AnimationController _controller;
   late final CurvedAnimation animation;
@@ -89,8 +82,6 @@ class WindowTransition {
   void _handleStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed) {
       onCompleted();
-    } else if (status == AnimationStatus.dismissed) {
-      onDismissed();
     }
   }
 }

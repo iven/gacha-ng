@@ -1,16 +1,15 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/widgets.dart';
 import 'package:nativeapi/nativeapi.dart' show DisplayManager;
 import 'package:window_manager/window_manager.dart';
 
 import 'hover_trigger.dart';
 import 'window_bounds.dart';
-import 'window_shape.dart';
+import 'window_input_region.dart';
+import 'window_shadow.dart';
 import 'window_transition.dart';
-
-// Non-zero alpha keeps the layered Windows window hit-testable for pointer events.
-const double _collapsedOpacity = 1 / 255;
 
 enum _WindowState { collapsed, expanded }
 
@@ -25,16 +24,23 @@ class QuakyWindowHost {
 
   late final WindowTransition _transition = WindowTransition(
     onCompleted: () => _window.focus(),
-    onDismissed: () => _window.opacity = _collapsedOpacity,
   );
 
   late Window _window;
   Rect? _fixedBounds;
-  WindowShapeController? _windowShape;
+  WindowInputRegion? _inputRegion;
+  WindowShadowController? _windowShadow;
+  final ValueNotifier<NotchShadowStyle> _shadowStyle = ValueNotifier((
+    opacity: 0,
+    blurRadius: 10,
+  ));
 
   late final HoverTrigger _hoverTrigger = HoverTrigger(
     onHover: expand,
     onLeave: collapse,
+    onHoveringChanged: _handleHoveringChanged,
+    isInside: _inputRegion?.contains,
+    onPointer: _inputRegion?.updatePointer,
   );
 
   _WindowState _state = _WindowState.collapsed;
@@ -44,12 +50,20 @@ class QuakyWindowHost {
 
   Animation<double> get animation => _transition.animation;
 
+  ValueListenable<NotchShadowStyle> get shadowStyle => _shadowStyle;
+
   void expand() => _switchTo(_WindowState.expanded);
 
   void collapse() => _switchTo(_WindowState.collapsed);
 
   void _handleAnimationChanged() {
-    _windowShape?.update(_transition.animation.value);
+    final progress = _transition.animation.value;
+    _inputRegion?.updateProgress(progress);
+    _windowShadow?.updateProgress(progress);
+  }
+
+  void _handleHoveringChanged(bool hovering) {
+    _windowShadow?.setHovering(hovering);
   }
 
   void _switchTo(_WindowState target) {
@@ -108,7 +122,6 @@ class QuakyWindowHost {
   void _expand() {
     final first = !_initialized;
     _window.isNonActivating = false;
-    _window.opacity = 1;
     if (first && !_window.isVisible) {
       _window.show();
     }
@@ -128,7 +141,6 @@ class QuakyWindowHost {
     }
     _window.isNonActivating = true;
     if (first) {
-      _window.opacity = _collapsedOpacity;
       _window.showInactive();
     } else {
       _transition.collapse();
@@ -148,7 +160,8 @@ class QuakyWindowHost {
     _window.backgroundColor = const Color(0x00000000).toNative();
     _fixedBounds = bounds;
     _applyBounds(bounds);
-    _windowShape = WindowShapeController(_window, progress: 0);
+    _windowShadow = WindowShadowController(progress: 0, style: _shadowStyle);
+    _inputRegion = WindowInputRegion(_window, progress: 0);
   }
 
   void _applyBounds(Rect bounds) {

@@ -16,6 +16,7 @@ void main() {
         ? app
         : QuakySurface(
             animation: windowHost.animation,
+            shadowStyle: windowHost.shadowStyle,
             backgroundColor: ThemeData().scaffoldBackgroundColor,
             child: app,
           ),
