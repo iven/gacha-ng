@@ -34,16 +34,13 @@ class HooksCache {
 
   File get sourceRootFile => File('${cacheDir.path}/$_sourceRootFileName');
 
-  /// Copies the cached snapshot into this worktree when it has no hooks_runner.
+  /// Replaces this worktree's hooks_runner with the cached snapshot.
   ///
-  /// Returns true when a snapshot was primed and false when the worktree
-  /// already has hooks_runner or the cache is missing. Invalid cache content
-  /// throws; the CLI reports it and lets Flutter build normally.
+  /// Returns true when a snapshot was primed and false when the cache is
+  /// missing. Invalid cache content throws; the CLI reports it and lets Flutter
+  /// build normally.
   bool prime() {
     final target = hooksRunner;
-    if (target.existsSync()) {
-      return false;
-    }
     if (!cacheDir.existsSync() || !cachedSnapshot.existsSync()) {
       return false;
     }
@@ -62,10 +59,24 @@ class HooksCache {
         targetRoot: worktreeRoot.path,
       );
       validateSnapshot(temp);
-      if (target.existsSync()) {
-        return false;
+      if (!target.existsSync()) {
+        temp.renameSync(target.path);
+        return true;
       }
-      temp.renameSync(target.path);
+      final backup = Directory(
+        _uniquePath(
+          Directory('${worktreeRoot.path}/.dart_tool'),
+          '$_snapshotDirName.old',
+        ),
+      );
+      target.renameSync(backup.path);
+      try {
+        temp.renameSync(target.path);
+      } on Object {
+        backup.renameSync(target.path);
+        rethrow;
+      }
+      _deleteIfExists(backup);
       return true;
     } finally {
       _deleteIfExists(temp);
