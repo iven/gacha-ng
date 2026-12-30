@@ -45,9 +45,7 @@ class WindowShapeController {
         notchHeightForProgress(progress),
       );
       for (final point in notchOutline(size)) {
-        if (!shape.addPoint(native.Point(x: point.dx, y: point.dy))) {
-          throw StateError('Failed to add point to native window shape.');
-        }
+        shape.addPoint(native.Point(x: point.dx, y: point.dy));
       }
       final applied = Platform.isLinux
           ? _window.setInputShape(shape)

@@ -5,21 +5,21 @@ import 'package:quaky/src/notch_shape.dart';
 
 void main() {
   test('clips the top shoulders and bottom corners', () {
-    final path = notchPath(const Size(360, 480));
+    final path = notchPath(const Size(480, 360));
 
     expect(path.contains(const Offset(1, 1)), isFalse);
     expect(path.contains(const Offset(20, 20)), isTrue);
-    expect(path.contains(const Offset(359, 1)), isFalse);
-    expect(path.contains(const Offset(340, 20)), isTrue);
+    expect(path.contains(const Offset(479, 1)), isFalse);
+    expect(path.contains(const Offset(460, 20)), isTrue);
 
-    expect(path.contains(const Offset(16, 479)), isFalse);
-    expect(path.contains(const Offset(30, 479)), isTrue);
-    expect(path.contains(const Offset(344, 479)), isFalse);
-    expect(path.contains(const Offset(330, 479)), isTrue);
+    expect(path.contains(const Offset(16, 359)), isFalse);
+    expect(path.contains(const Offset(30, 359)), isTrue);
+    expect(path.contains(const Offset(464, 359)), isFalse);
+    expect(path.contains(const Offset(450, 359)), isTrue);
   });
 
   test('bottom corners follow the window height', () {
-    final path = notchPath(const Size(360, 240));
+    final path = notchPath(const Size(480, 240));
 
     expect(path.contains(const Offset(16, 239)), isFalse);
     expect(path.contains(const Offset(30, 239)), isTrue);
@@ -46,31 +46,31 @@ void main() {
   });
 
   test('collapsed height uses the same shape without special cases', () {
-    expect(() => notchPath(const Size(360, 1)), returnsNormally);
+    expect(() => notchPath(const Size(480, 1)), returnsNormally);
   });
 
   test(
     'notchHeightForProgress interpolates between collapsed and expanded',
     () {
       expect(notchHeightForProgress(0), 1);
-      expect(notchHeightForProgress(0.5), 240.5);
-      expect(notchHeightForProgress(1), 480);
+      expect(notchHeightForProgress(0.5), 180.5);
+      expect(notchHeightForProgress(1), 360);
     },
   );
 
   test('notchOutline samples the notch contour into a closed polygon', () {
-    const size = Size(360, 480);
+    const size = Size(480, 360);
     final points = notchOutline(size);
 
     expect(points, hasLength(36));
     expect(points.first, Offset.zero);
-    expect(points.last, const Offset(360, 0));
+    expect(points.last, const Offset(480, 0));
     expect(points, contains(const Offset(15, 15)));
-    expect(points, contains(const Offset(15, 460)));
-    expect(points, contains(const Offset(35, 480)));
-    expect(points, contains(const Offset(325, 480)));
-    expect(points, contains(const Offset(345, 460)));
-    expect(points, contains(const Offset(345, 15)));
+    expect(points, contains(const Offset(15, 340)));
+    expect(points, contains(const Offset(35, 360)));
+    expect(points, contains(const Offset(445, 360)));
+    expect(points, contains(const Offset(465, 340)));
+    expect(points, contains(const Offset(465, 15)));
     for (final point in points) {
       expect(point.dx, inInclusiveRange(0, size.width));
       expect(point.dy, inInclusiveRange(0, size.height));
@@ -78,11 +78,11 @@ void main() {
   });
 
   test('notchOutline builds a valid polygon at collapsed height', () {
-    final points = notchOutline(const Size(360, 1));
+    final points = notchOutline(const Size(480, 1));
 
     expect(points, hasLength(36));
     for (final point in points) {
-      expect(point.dx, inInclusiveRange(0, 360));
+      expect(point.dx, inInclusiveRange(0, 480));
       expect(point.dy, inInclusiveRange(0, 1));
     }
   });

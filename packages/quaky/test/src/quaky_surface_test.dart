@@ -3,11 +3,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quaky/src/notch_shape.dart';
 import 'package:quaky/src/quaky_surface.dart';
 import 'package:quaky/src/window_bounds.dart';
+import 'package:quaky/src/window_transition.dart';
 
 void main() {
   const contentKey = Key('content');
   const windowKey = Key('window');
-  const fixedWindowHeight = 499.0;
+  final fixedWindowHeight = maxTransitionSize(
+    expanded: expandedWindowSize,
+    collapsed: collapsedWindowSize,
+  ).height.ceilToDouble();
+
+  double expandCurvePeak() {
+    var peak = 0.0;
+    for (var i = 0; i <= 1000; i++) {
+      final value = expandCurve.transform(i / 1000);
+      if (value > peak) {
+        peak = value;
+      }
+    }
+    return peak;
+  }
 
   Widget buildSurface({required double progress}) {
     return Directionality(
@@ -35,7 +50,7 @@ void main() {
       final clipFinder = find.byType(ClipPath);
       final clipPath = tester.widget<ClipPath>(clipFinder);
       expect(clipPath.clipper, isA<NotchClipper>());
-      expect(tester.getSize(clipFinder), const Size(360, 480));
+      expect(tester.getSize(clipFinder), const Size(480, 360));
       expect(
         tester.getTopLeft(clipFinder),
         tester.getTopLeft(find.byKey(windowKey)),
@@ -47,12 +62,12 @@ void main() {
       'the expanded size', (tester) async {
     await tester.pumpWidget(buildSurface(progress: 0));
 
-    expect(tester.getSize(find.byType(ClipPath)), const Size(360, 1));
+    expect(tester.getSize(find.byType(ClipPath)), const Size(480, 1));
     expect(
       tester.getTopLeft(find.byType(ClipPath)),
       tester.getTopLeft(find.byKey(windowKey)),
     );
-    expect(tester.getSize(find.byKey(contentKey)), const Size(360, 480));
+    expect(tester.getSize(find.byKey(contentKey)), const Size(480, 360));
     expect(
       find.byWidgetPredicate(
         (widget) =>
@@ -74,7 +89,7 @@ void main() {
   ) async {
     await tester.pumpWidget(buildSurface(progress: 0.5));
 
-    expect(tester.getSize(find.byType(ClipPath)), const Size(360, 240.5));
+    expect(tester.getSize(find.byType(ClipPath)), const Size(480, 180.5));
     expect(find.byType(ImageFiltered), findsOneWidget);
     expect(
       tester.widget<ImageFiltered>(find.byType(ImageFiltered)).enabled,
@@ -99,7 +114,7 @@ void main() {
   testWidgets('fits the overshoot peak inside the fixed window', (
     tester,
   ) async {
-    const progress = 1.0395;
+    final progress = expandCurvePeak();
     await tester.pumpWidget(buildSurface(progress: progress));
 
     expect(
