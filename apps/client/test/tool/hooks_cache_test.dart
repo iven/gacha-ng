@@ -73,7 +73,7 @@ void main() {
 
       final cacheB = cacheFor(worktreeB);
       expect(cacheB.prime(), isTrue);
-      expect(cacheB.prime(), isFalse);
+      expect(cacheB.prime(), isTrue);
 
       final input = File(
         '${worktreeB.path}/.dart_tool/hooks_runner/cnativeapi/hash/input.json',
@@ -91,6 +91,44 @@ void main() {
           '${worktreeB.path}/.dart_tool/hooks_runner/cnativeapi/hash/hook.dill',
         ).lastModifiedSync().millisecondsSinceEpoch,
         DateTime(2020, 1, 2, 3, 4, 5).millisecondsSinceEpoch,
+      );
+    });
+
+    test('prime replaces an existing hooks_runner with the cached snapshot', () {
+      validCache();
+      final stale = Directory('${worktreeB.path}/.dart_tool/hooks_runner/stale')
+        ..createSync(recursive: true);
+      File('${stale.path}/old.txt').writeAsStringSync('old');
+      File(
+          '${worktreeB.path}/.dart_tool/hooks_runner/cnativeapi/hash/input.json',
+        )
+        ..createSync(recursive: true)
+        ..writeAsStringSync('stale');
+      final cacheB = cacheFor(worktreeB);
+
+      expect(cacheB.prime(), isTrue);
+
+      expect(
+        Directory('${worktreeB.path}/.dart_tool/hooks_runner/stale')
+            .existsSync(),
+        isFalse,
+      );
+      final input = File(
+        '${worktreeB.path}/.dart_tool/hooks_runner/cnativeapi/hash/input.json',
+      ).readAsStringSync();
+      expect(input, contains('${worktreeB.path}/.dart_tool/hooks_runner/'));
+      expect(input, isNot(contains(worktreeA.path)));
+      expect(
+        File(
+          '${worktreeB.path}/.dart_tool/hooks_runner/shared/cnativeapi/build/hash/libcnativeapi.so',
+        ).readAsBytesSync(),
+        [1, 2, 3],
+      );
+      expect(
+        Directory('${worktreeB.path}/.dart_tool')
+            .listSync()
+            .where((entity) => entity.path.contains('hooks_runner.old')),
+        isEmpty,
       );
     });
 
