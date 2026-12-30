@@ -13,6 +13,9 @@ class HoverTrigger {
     required this.onHover,
     required this.onLeave,
     this.onHoveringChanged,
+    this.isInside,
+    this.onInsideChanged,
+    this.onPointerRemoved,
   }) {
     WidgetsFlutterBinding.ensureInitialized();
     GestureBinding.instance.pointerRouter.addGlobalRoute(_handlePointerEvent);
@@ -21,6 +24,9 @@ class HoverTrigger {
   final VoidCallback onHover;
   final VoidCallback onLeave;
   final ValueChanged<bool>? onHoveringChanged;
+  final bool Function(Offset position)? isInside;
+  final ValueChanged<bool>? onInsideChanged;
+  final VoidCallback? onPointerRemoved;
 
   _HoverMode? _mode;
   Timer? _timer;
@@ -47,19 +53,30 @@ class HoverTrigger {
     if (mode == null) return;
 
     if (event is PointerAddedEvent || event is PointerHoverEvent) {
-      _setHovering(true);
-      if (mode == _HoverMode.hover) {
-        _timer ??= Timer(_dwellDuration, _handleHoverElapsed);
+      final inside = isInside?.call(event.localPosition) ?? true;
+      onInsideChanged?.call(inside);
+      if (inside) {
+        _setHovering(true);
+        if (mode == _HoverMode.hover) {
+          _timer ??= Timer(_dwellDuration, _handleHoverElapsed);
+        } else {
+          _cancelTimer();
+        }
       } else {
-        _cancelTimer();
+        _handleLeave();
       }
     } else if (event is PointerRemovedEvent) {
-      _setHovering(false);
-      if (mode == _HoverMode.leave) {
-        _timer ??= Timer(_autoCollapseDelay, _handleLeaveElapsed);
-      } else {
-        _cancelTimer();
-      }
+      onPointerRemoved?.call();
+      _handleLeave();
+    }
+  }
+
+  void _handleLeave() {
+    _setHovering(false);
+    if (_mode == _HoverMode.leave) {
+      _timer ??= Timer(_autoCollapseDelay, _handleLeaveElapsed);
+    } else {
+      _cancelTimer();
     }
   }
 

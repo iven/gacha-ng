@@ -1,14 +1,15 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/widgets.dart';
-import 'package:nativeapi/nativeapi.dart' as native;
 
 import 'host_ticker_provider.dart';
 
-const Duration _hoverDuration = Duration(milliseconds: 400);
-const Curve _hoverCurve = Curves.easeOutCubic;
+const Duration _hoverDuration = Duration(milliseconds: 500);
+const Curve _hoverCurve = Curves.easeInOutQuad;
 
-({double opacity, double blurRadius}) notchShadow({
+typedef NotchShadowStyle = ({double opacity, double blurRadius});
+
+NotchShadowStyle notchShadow({
   required double progress,
   required double hoverAmount,
 }) {
@@ -20,17 +21,8 @@ const Curve _hoverCurve = Curves.easeOutCubic;
 }
 
 class WindowShadowController {
-  WindowShadowController(this._window, {required double progress}) {
+  WindowShadowController({required double progress, required this.style}) {
     _progress = progress;
-    final shadow = native.WindowShadow.create();
-    if (shadow == null) {
-      throw StateError('Failed to create native window shadow.');
-    }
-    if (!shadow.setOffset(const native.Point(x: 0, y: 0))) {
-      shadow.dispose();
-      throw StateError('Failed to set native window shadow offset.');
-    }
-    _shadow = shadow;
     _hoverController = AnimationController(
       vsync: const HostTickerProvider(),
       duration: _hoverDuration,
@@ -43,13 +35,10 @@ class WindowShadowController {
     _apply();
   }
 
-  final native.Window _window;
-  late final native.WindowShadow _shadow;
+  final ValueNotifier<NotchShadowStyle> style;
   late final AnimationController _hoverController;
   late final CurvedAnimation _hoverAmount;
   double _progress = 0;
-  int? _appliedAlpha;
-  double? _appliedRadius;
 
   void updateProgress(double progress) {
     _progress = progress;
@@ -64,23 +53,18 @@ class WindowShadowController {
     }
   }
 
+  void dispose() {
+    _hoverAmount.dispose();
+    _hoverController.dispose();
+  }
+
   void _apply() {
-    final style = notchShadow(
+    final next = notchShadow(
       progress: _progress,
       hoverAmount: _hoverAmount.value,
     );
-    final alpha = (style.opacity * 255).round();
-    final radius = style.blurRadius;
-    if (alpha == _appliedAlpha && radius == _appliedRadius) return;
-
-    _shadow.color = native.Color(r: 0, g: 0, b: 0, a: alpha);
-    if (!_shadow.setBlurRadius(radius)) {
-      throw StateError('Failed to set native window shadow blur radius.');
+    if (style.value != next) {
+      style.value = next;
     }
-    if (!_window.setCustomShadow(_shadow)) {
-      throw StateError('Failed to apply native window shadow.');
-    }
-    _appliedAlpha = alpha;
-    _appliedRadius = radius;
   }
 }

@@ -221,4 +221,52 @@ void main() {
     _dispatch(const PointerHoverEvent(position: _inside));
     expect(hovering, [true, false, true]);
   });
+
+  testWidgets('ignores pointer events outside the notch outline', (
+    tester,
+  ) async {
+    var hoverCount = 0;
+    var leaveCount = 0;
+    final inside = <bool>[];
+    final trigger = HoverTrigger(
+      onHover: () => hoverCount++,
+      onLeave: () => leaveCount++,
+      isInside: (position) => position.dx < 480,
+      onInsideChanged: inside.add,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerHoverEvent(position: Offset(600, 10)));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(hoverCount, 0);
+    expect(inside, [false]);
+
+    _dispatch(const PointerHoverEvent(position: Offset(100, 10)));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(hoverCount, 1);
+    expect(inside, [false, true]);
+    expect(leaveCount, 0);
+
+    trigger.watchLeave();
+    _dispatch(const PointerHoverEvent(position: Offset(600, 10)));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(leaveCount, 1);
+    expect(inside, [false, true, false]);
+  });
+
+  testWidgets('reports pointer removal', (tester) async {
+    var removed = 0;
+    final trigger = HoverTrigger(
+      onHover: () {},
+      onLeave: () {},
+      onPointerRemoved: () => removed++,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerAddedEvent(position: _inside));
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    expect(removed, 1);
+  });
 }

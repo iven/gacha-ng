@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quaky/src/window_shadow.dart';
 import 'package:quaky/src/window_transition.dart';
@@ -41,5 +42,31 @@ void main() {
     final partialHover = notchShadow(progress: 1, hoverAmount: 0.25);
     expect(partialHover.opacity, closeTo(0.575, 1e-9));
     expect(partialHover.blurRadius, 12.5);
+  });
+
+  testWidgets('animates the shadow over 500ms when hover changes', (
+    tester,
+  ) async {
+    final style = ValueNotifier<NotchShadowStyle>((opacity: 0, blurRadius: 10));
+    final controller = WindowShadowController(progress: 1, style: style);
+    addTearDown(controller.dispose);
+    expect(style.value, (opacity: 0.5, blurRadius: 10));
+
+    controller.setHovering(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(style.value.opacity, inExclusiveRange(0.5, 0.8));
+    expect(style.value.blurRadius, inExclusiveRange(10, 20));
+
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(style.value, (opacity: 0.8, blurRadius: 20));
+
+    controller.setHovering(false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(style.value.opacity, inExclusiveRange(0.5, 0.8));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump();
+    expect(style.value, (opacity: 0.5, blurRadius: 10));
   });
 }

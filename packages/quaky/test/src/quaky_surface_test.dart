@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quaky/src/notch_shape.dart';
 import 'package:quaky/src/quaky_surface.dart';
 import 'package:quaky/src/window_bounds.dart';
+import 'package:quaky/src/window_shadow.dart';
 import 'package:quaky/src/window_transition.dart';
 
 void main() {
@@ -24,7 +26,10 @@ void main() {
     return peak;
   }
 
-  Widget buildSurface({required double progress}) {
+  Widget buildSurface({
+    required double progress,
+    ValueListenable<NotchShadowStyle>? shadowStyle,
+  }) {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Center(
@@ -34,6 +39,7 @@ void main() {
           height: fixedWindowHeight,
           child: QuakySurface(
             animation: AlwaysStoppedAnimation(progress),
+            shadowStyle: shadowStyle,
             backgroundColor: const Color(0xFFFFFFFF),
             child: const ColoredBox(color: Color(0xFF000000), key: contentKey),
           ),
@@ -153,5 +159,50 @@ void main() {
       ),
     );
     expect(transform.transform.storage[5], closeTo(progress, 1e-6));
+  });
+
+  testWidgets('draws the shadow in Flutter', (tester) async {
+    final style = ValueNotifier<NotchShadowStyle>((opacity: 0, blurRadius: 10));
+    await tester.pumpWidget(buildSurface(progress: 1, shadowStyle: style));
+    expect(find.byType(CustomPaint), findsNothing);
+
+    style.value = (opacity: 0.5, blurRadius: 10);
+    await tester.pump();
+    expect(find.byType(CustomPaint), findsOneWidget);
+    expect(tester.getSize(find.byType(CustomPaint)), const Size(480, 360));
+
+    style.value = (opacity: 0, blurRadius: 10);
+    await tester.pump();
+    expect(find.byType(CustomPaint), findsNothing);
+
+    style.value = (opacity: 0.8, blurRadius: 20);
+    await tester.pumpWidget(buildSurface(progress: 0, shadowStyle: style));
+    expect(find.byType(CustomPaint), findsOneWidget);
+    expect(tester.getSize(find.byType(CustomPaint)), const Size(480, 1));
+  });
+
+  testWidgets('lays out the shadow without a Directionality ancestor', (
+    tester,
+  ) async {
+    final style = ValueNotifier<NotchShadowStyle>((
+      opacity: 0.5,
+      blurRadius: 10,
+    ));
+    await tester.pumpWidget(
+      Center(
+        child: SizedBox(
+          width: expandedWindowSize.width,
+          height: fixedWindowHeight,
+          child: QuakySurface(
+            animation: const AlwaysStoppedAnimation(1),
+            shadowStyle: style,
+            backgroundColor: const Color(0xFFFFFFFF),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(CustomPaint), findsOneWidget);
   });
 }

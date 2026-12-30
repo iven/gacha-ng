@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui' show Size;
 
 import 'package:nativeapi/nativeapi.dart' as native;
@@ -6,11 +5,15 @@ import 'package:nativeapi/nativeapi.dart' as native;
 import 'notch_shape.dart';
 import 'window_bounds.dart';
 
-/// Applies the shared notch outline as the window's native shape.
+/// Applies the shared notch outline as the window's native input shape.
 class WindowShapeController {
   WindowShapeController(this._window, {required double progress})
     : _progress = progress {
-    _validatePlatform();
+    if (!native.Window.isInputShapeSupported()) {
+      throw UnsupportedError(
+        'Native input shapes are not supported on this platform.',
+      );
+    }
     _apply(progress);
     _window.addListener(_handleWindowEvent);
   }
@@ -21,17 +24,6 @@ class WindowShapeController {
   void update(double progress) {
     _progress = progress;
     _apply(progress);
-  }
-
-  void _validatePlatform() {
-    final supported = Platform.isLinux
-        ? native.Window.isInputShapeSupported()
-        : native.Window.isShapeSupported();
-    if (!supported) {
-      throw UnsupportedError(
-        'Native window shapes are not supported on this platform.',
-      );
-    }
   }
 
   void _apply(double progress) {
@@ -47,10 +39,7 @@ class WindowShapeController {
       for (final point in notchOutline(size)) {
         shape.addPoint(native.Point(x: point.dx, y: point.dy));
       }
-      final applied = Platform.isLinux
-          ? _window.setInputShape(shape)
-          : _window.setShape(shape);
-      if (!applied) {
+      if (!_window.setInputShape(shape)) {
         throw StateError('Failed to apply native window shape.');
       }
     } finally {
