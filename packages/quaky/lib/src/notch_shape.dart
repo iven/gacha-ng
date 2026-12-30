@@ -4,16 +4,19 @@ import 'package:flutter/widgets.dart';
 
 import 'window_bounds.dart';
 
+const double _contentSafeArea = 15;
 const double _topCornerRadius = 15;
 const double _bottomCornerRadius = 20;
 const int _outlineSegmentsPerCurve = 8;
 
-/// Keeps surfaced content inside the notch outline so the rounded corners
-/// cannot clip it.
-const EdgeInsets notchContentPadding = EdgeInsets.only(
-  left: _topCornerRadius,
-  right: _topCornerRadius,
-  bottom: _bottomCornerRadius,
+/// Matches DynamicNotchKit's expanded content `safeAreaInset`. The current
+/// value equals `_topCornerRadius`, but layout spacing and outline geometry
+/// stay independent.
+const EdgeInsets notchContentPadding = EdgeInsets.fromLTRB(
+  _contentSafeArea,
+  0,
+  _contentSafeArea,
+  _contentSafeArea,
 );
 
 typedef _NotchSegment = ({Offset? control, Offset end});
