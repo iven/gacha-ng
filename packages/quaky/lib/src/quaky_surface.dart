@@ -23,7 +23,7 @@ class QuakySurface extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: animation,
-      child: child,
+      child: Padding(padding: notchContentPadding, child: child),
       builder: (context, child) {
         final progress = animation.value;
         final visible = progress.clamp(0.0, 1.0);
