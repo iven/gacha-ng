@@ -120,11 +120,7 @@ class QuakyWindowHost {
   }
 
   void _expand() {
-    final first = !_initialized;
     _window.isNonActivating = false;
-    if (first && !_window.isVisible) {
-      _window.show();
-    }
     // X11 window managers may ignore keep-above before the window is mapped.
     _window.isAlwaysOnTop = true;
 
@@ -135,14 +131,11 @@ class QuakyWindowHost {
   }
 
   void _collapse() {
-    final first = !_initialized;
     if (_window.isFocused) {
       _window.blur();
     }
     _window.isNonActivating = true;
-    if (first) {
-      _window.showInactive();
-    } else {
+    if (_initialized) {
       _transition.collapse();
     }
     _window.isAlwaysOnTop = true;
@@ -162,6 +155,11 @@ class QuakyWindowHost {
     _applyBounds(bounds);
     _windowShadow = WindowShadowController(progress: 0, style: _shadowStyle);
     _inputRegion = WindowInputRegion(_window, progress: 0);
+    WidgetsFlutterBinding.ensureInitialized().waitUntilFirstFrameRasterized
+        .then((_) {
+          _window.showInactive();
+          _window.isAlwaysOnTop = true;
+        });
   }
 
   void _applyBounds(Rect bounds) {
