@@ -28,24 +28,4 @@ void main() {
       expect(negative, const Rect.fromLTWH(-1140, -200, 360, 32));
     });
   });
-
-  group('resolveWindowGeometry', () {
-    test('uses the default collapsed size', () {
-      final geometry = resolveWindowGeometry(
-        displayBounds: const Rect.fromLTWH(0, 0, 1920, 1080),
-      );
-
-      expect(geometry.expanded, const Rect.fromLTWH(780, 0, 360, 480));
-      expect(geometry.collapsed, const Rect.fromLTWH(780, 0, 360, 1));
-    });
-
-    test('handles negative display origins', () {
-      final geometry = resolveWindowGeometry(
-        displayBounds: const Rect.fromLTWH(-1920, -200, 1920, 1080),
-      );
-
-      expect(geometry.expanded, const Rect.fromLTWH(-1140, -200, 360, 480));
-      expect(geometry.collapsed, const Rect.fromLTWH(-1140, -200, 360, 1));
-    });
-  });
 }

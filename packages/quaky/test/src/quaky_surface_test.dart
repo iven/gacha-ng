@@ -2,21 +2,36 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quaky/src/notch_shape.dart';
 import 'package:quaky/src/quaky_surface.dart';
+import 'package:quaky/src/window_bounds.dart';
+import 'package:quaky/src/window_transition.dart';
 
 void main() {
   const contentKey = Key('content');
+  const windowKey = Key('window');
+  final fixedWindowHeight = maxTransitionSize(
+    expanded: expandedWindowSize,
+    collapsed: collapsedWindowSize,
+  ).height.ceilToDouble();
 
-  Widget buildSurface({
-    required double progress,
-    required double windowHeight,
-  }) {
+  double expandCurvePeak() {
+    var peak = 0.0;
+    for (var i = 0; i <= 1000; i++) {
+      final value = expandCurve.transform(i / 1000);
+      if (value > peak) {
+        peak = value;
+      }
+    }
+    return peak;
+  }
+
+  Widget buildSurface({required double progress}) {
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: Align(
-        alignment: Alignment.topCenter,
+      child: Center(
         child: SizedBox(
-          width: 360,
-          height: windowHeight,
+          key: windowKey,
+          width: expandedWindowSize.width,
+          height: fixedWindowHeight,
           child: QuakySurface(
             animation: AlwaysStoppedAnimation(progress),
             backgroundColor: const Color(0xFFFFFFFF),
@@ -27,19 +42,32 @@ void main() {
     );
   }
 
-  testWidgets('clips the surface with the notch shape', (tester) async {
-    await tester.pumpWidget(buildSurface(progress: 1, windowHeight: 480));
+  testWidgets(
+    'clips the surface with the notch shape inside the fixed window',
+    (tester) async {
+      await tester.pumpWidget(buildSurface(progress: 1));
 
-    final clipPath = tester.widget<ClipPath>(find.byType(ClipPath));
-    expect(clipPath.clipper, isA<NotchClipper>());
-  });
+      final clipFinder = find.byType(ClipPath);
+      final clipPath = tester.widget<ClipPath>(clipFinder);
+      expect(clipPath.clipper, isA<NotchClipper>());
+      expect(tester.getSize(clipFinder), const Size(480, 360));
+      expect(
+        tester.getTopLeft(clipFinder),
+        tester.getTopLeft(find.byKey(windowKey)),
+      );
+    },
+  );
 
-  testWidgets('lays out content at the expanded size while clipped', (
-    tester,
-  ) async {
-    await tester.pumpWidget(buildSurface(progress: 0, windowHeight: 1));
+  testWidgets('shrinks the surface height with progress while laying out at '
+      'the expanded size', (tester) async {
+    await tester.pumpWidget(buildSurface(progress: 0));
 
-    expect(tester.getSize(find.byKey(contentKey)), const Size(360, 480));
+    expect(tester.getSize(find.byType(ClipPath)), const Size(480, 1));
+    expect(
+      tester.getTopLeft(find.byType(ClipPath)),
+      tester.getTopLeft(find.byKey(windowKey)),
+    );
+    expect(tester.getSize(find.byKey(contentKey)), const Size(480, 360));
     expect(
       find.byWidgetPredicate(
         (widget) =>
@@ -59,8 +87,9 @@ void main() {
   testWidgets('fades, blurs and scales content with transition progress', (
     tester,
   ) async {
-    await tester.pumpWidget(buildSurface(progress: 0.5, windowHeight: 240));
+    await tester.pumpWidget(buildSurface(progress: 0.5));
 
+    expect(tester.getSize(find.byType(ClipPath)), const Size(480, 180.5));
     expect(find.byType(ImageFiltered), findsOneWidget);
     expect(
       tester.widget<ImageFiltered>(find.byType(ImageFiltered)).enabled,
@@ -82,12 +111,23 @@ void main() {
     expect(transform.transform.storage[5], closeTo(0.8, 1e-6));
   });
 
-  testWidgets('scales to match overshoot at the expanded end', (tester) async {
-    await tester.pumpWidget(buildSurface(progress: 1.04, windowHeight: 499));
+  testWidgets('fits the overshoot peak inside the fixed window', (
+    tester,
+  ) async {
+    final progress = expandCurvePeak();
+    await tester.pumpWidget(buildSurface(progress: progress));
 
     expect(
       tester.widget<ImageFiltered>(find.byType(ImageFiltered)).enabled,
       isFalse,
+    );
+    expect(
+      tester.getSize(find.byType(ClipPath)).height,
+      closeTo(notchHeightForProgress(progress), 1e-6),
+    );
+    expect(
+      tester.getSize(find.byType(ClipPath)).height,
+      lessThanOrEqualTo(fixedWindowHeight),
     );
     final transform = tester.widget<Transform>(
       find.descendant(
@@ -95,6 +135,6 @@ void main() {
         matching: find.byType(Transform),
       ),
     );
-    expect(transform.transform.storage[5], closeTo(1.04, 1e-6));
+    expect(transform.transform.storage[5], closeTo(progress, 1e-6));
   });
 }

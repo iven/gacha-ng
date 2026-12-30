@@ -33,21 +33,28 @@ class QuakySurface extends StatelessWidget {
           imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
           child: child!,
         );
-        return ClipPath(
-          clipper: const NotchClipper(),
-          child: OverflowBox(
-            alignment: Alignment.topCenter,
-            minWidth: expandedWindowSize.width,
-            maxWidth: expandedWindowSize.width,
-            minHeight: expandedWindowSize.height,
-            maxHeight: expandedWindowSize.height,
-            child: Transform.scale(
-              // Match the window's overshoot so the surface fills it.
-              scaleY: progress > 1 ? progress : 0.6 + 0.4 * visible,
-              alignment: Alignment.topCenter,
-              child: ColoredBox(
-                color: backgroundColor,
-                child: Opacity(opacity: visible, child: content),
+        return Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: expandedWindowSize.width,
+            height: notchHeightForProgress(progress),
+            child: ClipPath(
+              clipper: const NotchClipper(),
+              child: OverflowBox(
+                alignment: Alignment.topCenter,
+                minWidth: expandedWindowSize.width,
+                maxWidth: expandedWindowSize.width,
+                minHeight: expandedWindowSize.height,
+                maxHeight: expandedWindowSize.height,
+                child: Transform.scale(
+                  // Match the surface height so the content fills it.
+                  scaleY: progress > 1 ? progress : 0.6 + 0.4 * visible,
+                  alignment: Alignment.topCenter,
+                  child: ColoredBox(
+                    color: backgroundColor,
+                    child: Opacity(opacity: visible, child: content),
+                  ),
+                ),
               ),
             ),
           ),

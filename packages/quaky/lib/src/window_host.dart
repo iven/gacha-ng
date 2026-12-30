@@ -6,6 +6,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'hover_trigger.dart';
 import 'window_bounds.dart';
+import 'window_shape.dart';
 import 'window_transition.dart';
 
 // Non-zero alpha keeps the layered Windows window hit-testable for pointer events.
@@ -16,18 +17,20 @@ enum _WindowState { collapsed, expanded }
 class QuakyWindowHost {
   factory QuakyWindowHost() => _instance;
 
-  QuakyWindowHost._();
+  QuakyWindowHost._() {
+    _transition.animation.addListener(_handleAnimationChanged);
+  }
 
   static final QuakyWindowHost _instance = QuakyWindowHost._();
 
   late final WindowTransition _transition = WindowTransition(
-    applyBounds: _applyBounds,
     onCompleted: () => _window.focus(),
     onDismissed: () => _window.opacity = _collapsedOpacity,
   );
 
   late Window _window;
-  late WindowGeometry _geometry;
+  Rect? _fixedBounds;
+  WindowShapeController? _windowShape;
 
   late final HoverTrigger _hoverTrigger = HoverTrigger(
     onHover: expand,
@@ -45,11 +48,18 @@ class QuakyWindowHost {
 
   void collapse() => _switchTo(_WindowState.collapsed);
 
+  void _handleAnimationChanged() {
+    _windowShape?.update(_transition.animation.value);
+  }
+
   void _switchTo(_WindowState target) {
     if (!isSupported) {
       throw UnsupportedError(
         'QuakyWindowHost is supported only on Linux and Windows.',
       );
+    }
+    if (_initialized && _state == target) {
+      return;
     }
 
     final display = DisplayManager.instance.getPrimary();
@@ -65,11 +75,14 @@ class QuakyWindowHost {
       displaySize.width,
       displaySize.height,
     );
-    final geometry = resolveWindowGeometry(displayBounds: displayBounds);
-
-    if (_initialized && _state == target) {
-      return;
-    }
+    final maxSize = maxTransitionSize(
+      expanded: expandedWindowSize,
+      collapsed: collapsedWindowSize,
+    );
+    final fixedBounds = topCenterBounds(
+      windowSize: Size(maxSize.width, maxSize.height.ceilToDouble()),
+      displayBounds: displayBounds,
+    );
 
     if (!_initialized) {
       // The collapsed window is non-activating, which WindowManager.getCurrent
@@ -79,8 +92,11 @@ class QuakyWindowHost {
         throw StateError('No current window found.');
       }
       _window = window;
+      _initializeWindow(fixedBounds);
+    } else if (fixedBounds != _fixedBounds) {
+      _fixedBounds = fixedBounds;
+      _applyBounds(fixedBounds);
     }
-    _geometry = geometry;
 
     if (target == _WindowState.expanded) {
       _expand();
@@ -91,16 +107,10 @@ class QuakyWindowHost {
 
   void _expand() {
     final first = !_initialized;
-    if (first) {
-      _initializeWindow();
-    }
     _window.isNonActivating = false;
     _window.opacity = 1;
-    if (first) {
-      _applyBounds(_geometry.collapsed);
-      if (!_window.isVisible) {
-        _window.show();
-      }
+    if (first && !_window.isVisible) {
+      _window.show();
     }
     // X11 window managers may ignore keep-above before the window is mapped.
     _window.isAlwaysOnTop = true;
@@ -108,24 +118,20 @@ class QuakyWindowHost {
     _hoverTrigger.watchLeave();
     _state = _WindowState.expanded;
     _initialized = true;
-    _transition.expand(_geometry);
+    _transition.expand();
   }
 
   void _collapse() {
     final first = !_initialized;
-    if (first) {
-      _initializeWindow();
-    }
     if (_window.isFocused) {
       _window.blur();
     }
     _window.isNonActivating = true;
     if (first) {
-      _applyBounds(_geometry.collapsed);
-      _window.showInactive();
       _window.opacity = _collapsedOpacity;
+      _window.showInactive();
     } else {
-      _transition.collapse(_geometry);
+      _transition.collapse();
     }
     _window.isAlwaysOnTop = true;
 
@@ -134,35 +140,18 @@ class QuakyWindowHost {
     _initialized = true;
   }
 
-  void _initializeWindow() {
-    // The Windows runner creates a WS_POPUP window without WS_CAPTION.
-    // nativeapi's setFrameless(true) adds WS_CAPTION back on Windows, which
-    // imposes a minimum tracking height (56 physical pixels at 144 DPI) and
-    // clamps the window above its requested size. Linux still needs
-    // setFrameless to remove window decorations.
-    if (Platform.isLinux && !_window.setFrameless(true)) {
-      throw StateError('Failed to set frameless window.');
-    }
+  void _initializeWindow(Rect bounds) {
+    _window.titleBarStyle = TitleBarStyle.hidden;
+    _window.isResizable = false;
     _window.hasShadow = false;
     _window.isVisibleInTaskbar = false;
     _window.backgroundColor = const Color(0x00000000).toNative();
+    _fixedBounds = bounds;
+    _applyBounds(bounds);
+    _windowShape = WindowShapeController(_window, progress: 0);
   }
 
   void _applyBounds(Rect bounds) {
-    // Fixed size constraints must be set before bounds and before the window is
-    // shown; GTK also needs the size hints before the window is mapped.
-    final targetSize = Size(bounds.width, bounds.height).toNative();
-    final minimumSize = _window.minimumSize;
-    final grows =
-        bounds.width >= minimumSize.width &&
-        bounds.height >= minimumSize.height;
-    if (grows) {
-      _window.maximumSize = targetSize;
-      _window.minimumSize = targetSize;
-    } else {
-      _window.minimumSize = targetSize;
-      _window.maximumSize = targetSize;
-    }
     _window.bounds = bounds.toNative();
   }
 }
