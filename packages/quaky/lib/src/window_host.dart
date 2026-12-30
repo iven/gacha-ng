@@ -157,6 +157,9 @@ class QuakyWindowHost {
     WidgetsFlutterBinding.ensureInitialized().waitUntilFirstFrameRasterized
         .then((_) {
           _window.showInactive();
+          // The position requested while the window was hidden is not applied
+          // when it is mapped, so restore the bounds after showing it.
+          _applyBounds(_fixedBounds!);
           // X11 window managers may ignore keep-above before the window is mapped.
           _window.isAlwaysOnTop = true;
         });
