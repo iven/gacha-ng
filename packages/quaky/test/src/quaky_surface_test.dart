@@ -51,9 +51,12 @@ void main() {
       final clipPath = tester.widget<ClipPath>(clipFinder);
       expect(clipPath.clipper, isA<NotchClipper>());
       expect(tester.getSize(clipFinder), const Size(480, 360));
+      final windowTopLeft = tester.getTopLeft(find.byKey(windowKey));
+      expect(tester.getTopLeft(clipFinder), windowTopLeft);
+      expect(tester.getSize(find.byKey(contentKey)), const Size(450, 340));
       expect(
-        tester.getTopLeft(clipFinder),
-        tester.getTopLeft(find.byKey(windowKey)),
+        tester.getTopLeft(find.byKey(contentKey)),
+        windowTopLeft + const Offset(15, 0),
       );
     },
   );
@@ -67,7 +70,7 @@ void main() {
       tester.getTopLeft(find.byType(ClipPath)),
       tester.getTopLeft(find.byKey(windowKey)),
     );
-    expect(tester.getSize(find.byKey(contentKey)), const Size(480, 360));
+    expect(tester.getSize(find.byKey(contentKey)), const Size(450, 340));
     expect(
       find.byWidgetPredicate(
         (widget) =>

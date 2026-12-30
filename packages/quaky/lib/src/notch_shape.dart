@@ -8,6 +8,14 @@ const double _topCornerRadius = 15;
 const double _bottomCornerRadius = 20;
 const int _outlineSegmentsPerCurve = 8;
 
+/// Keeps surfaced content inside the notch outline so the rounded corners
+/// cannot clip it.
+const EdgeInsets notchContentPadding = EdgeInsets.only(
+  left: _topCornerRadius,
+  right: _topCornerRadius,
+  bottom: _bottomCornerRadius,
+);
+
 typedef _NotchSegment = ({Offset? control, Offset end});
 
 double notchHeightForProgress(double progress) {
