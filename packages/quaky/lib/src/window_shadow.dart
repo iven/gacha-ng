@@ -1,6 +1,5 @@
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:nativeapi/nativeapi.dart' as native;
 
@@ -13,11 +12,10 @@ const Curve _hoverCurve = Curves.easeOutCubic;
   required double progress,
   required double hoverAmount,
 }) {
-  final p = clampDouble(progress, 0, 1);
-  final h = clampDouble(hoverAmount, 0, 1);
+  final p = progress > 1 ? 1.0 : progress;
   return (
-    opacity: lerpDouble(0.5 * p, 0.8, h)!,
-    blurRadius: lerpDouble(10, 20, h)!,
+    opacity: lerpDouble(0.5 * p, 0.8, hoverAmount)!,
+    blurRadius: lerpDouble(10, 20, hoverAmount)!,
   );
 }
 

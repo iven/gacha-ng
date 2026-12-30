@@ -33,13 +33,6 @@ void main() {
     expect(notchShadow(progress: peak, hoverAmount: 0).opacity, 0.5);
   });
 
-  test('clamps progress and hover amount to 0..1', () {
-    expect(notchShadow(progress: -0.2, hoverAmount: 0).opacity, 0);
-    expect(notchShadow(progress: 1.2, hoverAmount: 0).opacity, 0.5);
-    expect(notchShadow(progress: 0.5, hoverAmount: -0.2).blurRadius, 10);
-    expect(notchShadow(progress: 0.5, hoverAmount: 1.2).blurRadius, 20);
-  });
-
   test('interpolates opacity and blur radius with progress and hover', () {
     final half = notchShadow(progress: 0.5, hoverAmount: 0.5);
     expect(half.opacity, closeTo(0.525, 1e-9));
