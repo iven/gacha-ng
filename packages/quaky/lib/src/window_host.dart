@@ -121,7 +121,6 @@ class QuakyWindowHost {
 
   void _expand() {
     _window.isNonActivating = false;
-    // X11 window managers may ignore keep-above before the window is mapped.
     _window.isAlwaysOnTop = true;
 
     _hoverTrigger.watchLeave();
@@ -158,6 +157,7 @@ class QuakyWindowHost {
     WidgetsFlutterBinding.ensureInitialized().waitUntilFirstFrameRasterized
         .then((_) {
           _window.showInactive();
+          // X11 window managers may ignore keep-above before the window is mapped.
           _window.isAlwaysOnTop = true;
         });
   }
