@@ -11,8 +11,8 @@ import 'window_input_region.dart';
 import 'window_shadow.dart';
 import 'window_transition.dart';
 
-// Keep the collapsed window almost transparent so its initial surface stays
-// hidden before Flutter paints a transparent frame. Non-zero alpha also keeps
+// Hide the window's initial black surface until GTK paints Flutter's first
+// frame and the user first interacts with the notch. Non-zero alpha also keeps
 // the layered Windows window hit-testable for pointer events.
 const double _collapsedOpacity = 1 / 255;
 
@@ -29,7 +29,6 @@ class QuakyWindowHost {
 
   late final WindowTransition _transition = WindowTransition(
     onCompleted: () => _window.focus(),
-    onDismissed: () => _window.opacity = _collapsedOpacity,
   );
 
   late Window _window;
@@ -69,6 +68,9 @@ class QuakyWindowHost {
   }
 
   void _handleHoveringChanged(bool hovering) {
+    if (hovering) {
+      _window.opacity = 1;
+    }
     _windowShadow?.setHovering(hovering);
   }
 
