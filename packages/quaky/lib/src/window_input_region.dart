@@ -45,10 +45,6 @@ class WindowInputRegion {
 
   void updatePointer(Offset? position) {
     if (!Platform.isWindows) return;
-    if (!geometry.isMeasured) {
-      _setMousePassThrough(true);
-      return;
-    }
     _setMousePassThrough(position == null ? false : !contains(position));
   }
 

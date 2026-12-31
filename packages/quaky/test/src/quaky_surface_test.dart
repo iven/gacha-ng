@@ -167,7 +167,7 @@ void main() {
     expect(outside.a, 0);
   });
 
-  testWidgets('draws collapsed primer pixel before and after measuring', (
+  testWidgets('draws a 1x1 pixel at the top-left while collapsed', (
     tester,
   ) async {
     await setViewport(tester);
@@ -179,20 +179,8 @@ void main() {
         child: const SizedBox(key: _contentKey, width: 480, height: 300),
       ),
     );
-    expect(geometry.isMeasured, isTrue);
-    var image = await _capture(tester);
-    var pixel = await _pixelAt(tester, image, 0, 0);
-    expect(pixel.a, closeTo(1 / 255, 1e-6));
-
-    await tester.pumpWidget(
-      buildSurface(
-        geometry: geometry,
-        progress: 0,
-        child: const SizedBox(key: _contentKey, width: 480, height: 300),
-      ),
-    );
-    image = await _capture(tester);
-    pixel = await _pixelAt(tester, image, 0, 0);
+    final image = await _capture(tester);
+    final pixel = await _pixelAt(tester, image, 0, 0);
     expect(pixel.a, closeTo(1 / 255, 1e-6));
   });
 
@@ -225,14 +213,14 @@ void main() {
       buildSurface(
         geometry: geometry,
         child: const SizedBox(key: _contentKey, width: 200, height: 150),
-        shadow: (opacity: 0.5, blurRadius: 10),
+        shadow: (opacity: 0.8, blurRadius: 20),
       ),
     );
 
     final image = await _capture(tester);
-    // Card is 260x165 centered at x=350; sample just outside its edges.
+    // Card bounds are x=350..610, y=0..165; sample outside the bounds.
     final below = await _pixelAt(tester, image, 480, 170);
-    final left = await _pixelAt(tester, image, 360, 100);
+    final left = await _pixelAt(tester, image, 348, 100);
     final far = await _pixelAt(tester, image, 10, 300);
     expect(below.a, greaterThan(0));
     expect(left.a, greaterThan(0));

@@ -8,6 +8,8 @@ import 'notch_shape.dart';
 
 const Duration _hoverDuration = Duration(milliseconds: 500);
 const Curve _hoverCurve = Curves.easeInOutQuad;
+const double _minBlurRadius = 10;
+const double _maxHoverBlurRadius = 20;
 
 typedef NotchShadowStyle = ({double opacity, double blurRadius});
 
@@ -18,7 +20,7 @@ NotchShadowStyle notchShadow({
   final p = progress > 1 ? 1.0 : progress;
   return (
     opacity: lerpDouble(0.5 * p, 0.8, hoverAmount)!,
-    blurRadius: lerpDouble(10, 20, hoverAmount)!,
+    blurRadius: lerpDouble(_minBlurRadius, _maxHoverBlurRadius, hoverAmount)!,
   );
 }
 
@@ -80,31 +82,20 @@ double shadowSigma(double blurRadius) {
 
 /// How far the hover shadow can spread outside the notch outline: 3σ of the
 /// largest blur radius, rounded up.
-final double shadowReach = (3 * shadowSigma(20)).ceilToDouble();
+final double shadowReach = (3 * shadowSigma(_maxHoverBlurRadius))
+    .ceilToDouble();
 
 /// Paints the Flutter-drawn shadow around the notch outline.
-class NotchShadowPainter extends CustomPainter {
-  const NotchShadowPainter({required this.opacity, required this.blurRadius});
-
-  final double opacity;
-  final double blurRadius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawPath(
-      notchPath(size),
-      Paint()
-        ..color = Color.fromRGBO(0, 0, 0, opacity)
-        ..maskFilter = MaskFilter.blur(
-          BlurStyle.normal,
-          shadowSigma(blurRadius),
-        ),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant NotchShadowPainter oldDelegate) {
-    return oldDelegate.opacity != opacity ||
-        oldDelegate.blurRadius != blurRadius;
-  }
+void paintNotchShadow(
+  Canvas canvas,
+  Size size, {
+  required double opacity,
+  required double blurRadius,
+}) {
+  canvas.drawPath(
+    notchPath(size),
+    Paint()
+      ..color = Color.fromRGBO(0, 0, 0, opacity)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadowSigma(blurRadius)),
+  );
 }

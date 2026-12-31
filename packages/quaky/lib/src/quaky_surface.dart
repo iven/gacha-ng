@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart' show Listenable, ValueListenable;
@@ -32,7 +31,7 @@ class QuakySurface extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: Listenable.merge([animation, shadowStyle, geometry]),
-      child: Padding(padding: notchContentPadding, child: child),
+      child: child,
       builder: (context, child) {
         final progress = animation.value;
         final visible = progress.clamp(0.0, 1.0);
@@ -48,7 +47,14 @@ class QuakySurface extends StatelessWidget {
               child: ImageFiltered(
                 enabled: blur > 0,
                 imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-                child: child!,
+                child: Padding(
+                  padding: notchContentPadding,
+                  child: _QuakyContentMeasure(
+                    geometry: geometry,
+                    panelSize: geometry.panelSize,
+                    child: child!,
+                  ),
+                ),
               ),
             ),
           ),
@@ -163,27 +169,38 @@ class _RenderQuakySurface extends RenderProxyBox {
 
   @override
   void performLayout() {
-    final maxContent = geometry.maxContentSize;
-    final padding = notchContentPadding;
     child!.layout(
       BoxConstraints(
-        maxWidth: math.max(0, maxContent.width + padding.horizontal),
-        maxHeight: math.max(0, maxContent.height + padding.vertical),
+        maxWidth: geometry.panelSize.width,
+        maxHeight: geometry.panelSize.height,
       ),
       parentUsesSize: true,
     );
-    final childSize = child!.size;
-    final contentSize = Size(
-      math.max(0, childSize.width - padding.horizontal),
-      math.max(0, childSize.height - padding.vertical),
-    );
-    if (geometry.writeContentSize(contentSize)) {
-      SchedulerBinding.instance.addPostFrameCallback((_) {
-        geometry.flushContentSizeChange();
-      });
-    }
-    size = constraints.constrain(geometry.shapeSizeAt(progress));
+    size = _sizeFor(constraints);
   }
+
+  Size _sizeFor(BoxConstraints constraints) {
+    return constraints.constrain(geometry.shapeSizeAt(progress));
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => _sizeFor(constraints);
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      geometry.shapeSizeAt(progress).width;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      geometry.shapeSizeAt(progress).width;
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      geometry.shapeSizeAt(progress).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      geometry.shapeSizeAt(progress).height;
 
   @override
   void paint(PaintingContext context, Offset offset) {
@@ -192,10 +209,12 @@ class _RenderQuakySurface extends RenderProxyBox {
       final canvas = context.canvas;
       canvas.save();
       canvas.translate(offset.dx, offset.dy);
-      NotchShadowPainter(
+      paintNotchShadow(
+        canvas,
+        size,
         opacity: shadow.opacity,
         blurRadius: shadow.blurRadius,
-      ).paint(canvas, size);
+      );
       canvas.restore();
     }
     context.pushClipPath(
@@ -205,5 +224,77 @@ class _RenderQuakySurface extends RenderProxyBox {
       notchPath(size),
       (context, offset) => context.paintChild(child!, offset),
     );
+  }
+}
+
+class _QuakyContentMeasure extends SingleChildRenderObjectWidget {
+  const _QuakyContentMeasure({
+    required this.geometry,
+    required this.panelSize,
+    required super.child,
+  });
+
+  final SurfaceGeometry geometry;
+  final Size panelSize;
+
+  @override
+  _RenderQuakyContent createRenderObject(BuildContext context) {
+    return _RenderQuakyContent(geometry: geometry);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderQuakyContent renderObject,
+  ) {
+    renderObject
+      ..geometry = geometry
+      ..panelSize = panelSize;
+  }
+}
+
+class _RenderQuakyContent extends RenderProxyBox {
+  _RenderQuakyContent({required this._geometry});
+
+  SurfaceGeometry _geometry;
+  Size _panelSize = Size.zero;
+
+  SurfaceGeometry get geometry => _geometry;
+  set geometry(SurfaceGeometry value) {
+    if (identical(value, _geometry)) return;
+    _geometry = value;
+    markNeedsLayout();
+  }
+
+  Size get panelSize => _panelSize;
+  set panelSize(Size value) {
+    if (value == _panelSize) return;
+    _panelSize = value;
+    markNeedsLayout();
+  }
+
+  BoxConstraints _contentConstraints() {
+    final maxContent = geometry.maxContentSize;
+    return BoxConstraints(
+      maxWidth: maxContent.width,
+      maxHeight: maxContent.height,
+    );
+  }
+
+  @override
+  void performLayout() {
+    child!.layout(_contentConstraints(), parentUsesSize: true);
+    final contentSize = child!.size;
+    if (geometry.writeContentSize(contentSize)) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        geometry.flushContentSizeChange();
+      });
+    }
+    size = constraints.constrain(contentSize);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    return constraints.constrain(child!.getDryLayout(_contentConstraints()));
   }
 }
