@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:quaky/quaky.dart';
@@ -78,10 +80,61 @@ class _HomeViewState extends State<HomeView> {
                   },
                 ),
               ),
+              const SizedBox(height: 8),
+              SizedBox(
+                key: const Key('auto-collapse-progress'),
+                width: 200,
+                height: 1,
+                child: _AutoCollapseBar(windowHost: windowHost),
+              ),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AutoCollapseBar extends StatelessWidget {
+  const _AutoCollapseBar({required this.windowHost});
+
+  final QuakyWindowHost windowHost;
+
+  double _displayRemaining() {
+    final delay = windowHost.autoCollapseDelay;
+    if (delay == Duration.zero) return 1;
+    final delayMicros = delay.inMicroseconds.toDouble();
+    final padding = math.min(
+      delayMicros * 0.1,
+      Duration.microsecondsPerSecond.toDouble(),
+    );
+    final elapsed = 1 - windowHost.autoCollapseRemaining.value;
+    return 1 - elapsed * delayMicros / (delayMicros + padding);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: windowHost.autoCollapseRemaining,
+      builder: (context, _) {
+        final remaining = _displayRemaining();
+        final progress = 1 - remaining;
+        return Transform.scale(
+          scaleX: remaining,
+          alignment: Alignment.center,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Color.from(
+                alpha: 0.2 + progress * 0.8,
+                red: 1,
+                green: 1 - progress * 0.7,
+                blue: 1 - progress * 0.6,
+              ),
+              borderRadius: BorderRadius.circular(0.5),
+            ),
+          ),
+        );
+      },
     );
   }
 }

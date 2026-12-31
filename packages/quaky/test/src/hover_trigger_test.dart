@@ -89,10 +89,11 @@ void main() {
 
     trigger.watchLeave();
     _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 999));
     expect(leaveCount, 0);
 
-    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump(const Duration(milliseconds: 2));
     expect(leaveCount, 1);
   });
 
@@ -107,10 +108,11 @@ void main() {
 
     trigger.watchLeave();
     _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 1999));
     expect(leaveCount, 0);
 
-    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump(const Duration(milliseconds: 2));
     expect(leaveCount, 1);
   });
 
@@ -122,11 +124,18 @@ void main() {
       autoCollapseDelay: Duration.zero,
     );
     addTearDown(trigger.disable);
+    final values = <double>[];
+    trigger.autoCollapseRemaining.addListener(() {
+      values.add(trigger.autoCollapseRemaining.value);
+    });
 
     trigger.watchLeave();
     _dispatch(const PointerRemovedEvent(position: _outside));
+    expect(trigger.autoCollapseRemaining.value, 1);
     await tester.pump(Duration.zero);
     expect(leaveCount, 1);
+    expect(trigger.autoCollapseRemaining.value, 1);
+    expect(values, isEmpty);
   });
 
   testWidgets('cancels collapse timer on re-entry', (tester) async {
@@ -136,8 +145,10 @@ void main() {
 
     trigger.watchLeave();
     _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     _dispatch(const PointerHoverEvent(position: _inside));
+    expect(trigger.autoCollapseRemaining.value, 1);
     await tester.pump(const Duration(milliseconds: 600));
     expect(leaveCount, 0);
   });
@@ -159,8 +170,10 @@ void main() {
     expect(hoverCount, 0);
 
     _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     trigger.watchHover();
+    expect(trigger.autoCollapseRemaining.value, 1);
     await tester.pump(const Duration(milliseconds: 1000));
     expect(leaveCount, 0);
   });
@@ -174,8 +187,10 @@ void main() {
 
     trigger.watchLeave();
     _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     trigger.disable();
+    expect(trigger.autoCollapseRemaining.value, 1);
     _dispatch(const PointerRemovedEvent(position: _outside));
     await tester.pump(const Duration(milliseconds: 1000));
     expect(leaveCount, 0);
@@ -286,7 +301,8 @@ void main() {
 
     trigger.watchLeave();
     _dispatch(const PointerHoverEvent(position: Offset(600, 10)));
-    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1001));
     expect(leaveCount, 1);
     expect(pointers, [
       const Offset(600, 10),
@@ -374,10 +390,11 @@ void main() {
 
     trigger.watchLeave();
     trigger.scheduleLeave();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 999));
     expect(leaveCount, 0);
 
-    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump(const Duration(milliseconds: 2));
     expect(leaveCount, 1);
   });
 
@@ -391,10 +408,11 @@ void main() {
     trigger.watchLeave();
     trigger.autoCollapseDelay = const Duration(seconds: 2);
     trigger.scheduleLeave();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 1999));
     expect(leaveCount, 0);
 
-    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump(const Duration(milliseconds: 2));
     expect(leaveCount, 1);
   });
 
@@ -407,14 +425,16 @@ void main() {
 
     trigger.watchLeave();
     _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
     trigger.scheduleLeave();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(leaveCount, 0);
 
     await tester.pump(const Duration(milliseconds: 899));
     expect(leaveCount, 0);
-    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump(const Duration(milliseconds: 2));
     expect(leaveCount, 1);
   });
 
@@ -427,8 +447,10 @@ void main() {
 
     trigger.watchLeave();
     trigger.scheduleLeave();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     _dispatch(const PointerHoverEvent(position: _inside));
+    expect(trigger.autoCollapseRemaining.value, 1);
     await tester.pump(const Duration(milliseconds: 600));
     expect(leaveCount, 0);
   });
@@ -460,5 +482,93 @@ void main() {
 
     _dispatch(const PointerRemovedEvent(position: _outside));
     expect(trigger.isHovering, isFalse);
+    trigger.watchHover();
+  });
+
+  testWidgets('reports the remaining auto-collapse fraction', (tester) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(onHover: () {}, onLeave: () => leaveCount++);
+    addTearDown(trigger.disable);
+    expect(trigger.autoCollapseRemaining.value, 1);
+
+    trigger.watchLeave();
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump();
+    expect(trigger.autoCollapseRemaining.value, 1);
+
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(trigger.autoCollapseRemaining.value, closeTo(0.5, 1e-9));
+    expect(leaveCount, 0);
+
+    await tester.pump(const Duration(milliseconds: 501));
+    expect(leaveCount, 1);
+    expect(trigger.autoCollapseRemaining.value, 0);
+  });
+
+  testWidgets(
+    'scheduleLeave restarts the remaining fraction with a new delay',
+    (tester) async {
+      var leaveCount = 0;
+      final trigger = HoverTrigger(onHover: () {}, onLeave: () => leaveCount++);
+      addTearDown(trigger.disable);
+
+      trigger.watchLeave();
+      _dispatch(const PointerRemovedEvent(position: _outside));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(trigger.autoCollapseRemaining.value, closeTo(0.6, 1e-9));
+
+      trigger.autoCollapseDelay = const Duration(seconds: 2);
+      trigger.scheduleLeave();
+      expect(trigger.autoCollapseRemaining.value, 1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1000));
+      expect(trigger.autoCollapseRemaining.value, closeTo(0.5, 1e-9));
+      expect(leaveCount, 0);
+
+      await tester.pump(const Duration(milliseconds: 1001));
+      expect(leaveCount, 1);
+    },
+  );
+
+  testWidgets('does not start auto-collapse while disabled', (tester) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(onHover: () {}, onLeave: () => leaveCount++);
+    addTearDown(trigger.disable);
+
+    trigger.autoCollapseEnabled = false;
+    trigger.watchLeave();
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    trigger.scheduleLeave();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(leaveCount, 0);
+    expect(trigger.autoCollapseRemaining.value, 1);
+
+    trigger.autoCollapseEnabled = true;
+    trigger.scheduleLeave();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1001));
+    expect(leaveCount, 1);
+  });
+
+  testWidgets('disabling auto-collapse cancels a running countdown', (
+    tester,
+  ) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(onHover: () {}, onLeave: () => leaveCount++);
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(trigger.autoCollapseRemaining.value, closeTo(0.5, 1e-9));
+
+    trigger.autoCollapseEnabled = false;
+    expect(trigger.autoCollapseRemaining.value, 1);
+    await tester.pump(const Duration(seconds: 1));
+    expect(leaveCount, 0);
+    expect(trigger.autoCollapseRemaining.value, 1);
   });
 }
