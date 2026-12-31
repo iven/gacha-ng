@@ -6,14 +6,16 @@ import 'package:nativeapi/nativeapi.dart' show DisplayManager;
 import 'package:window_manager/window_manager.dart';
 
 import 'hover_trigger.dart';
+import 'surface_geometry.dart';
 import 'window_bounds.dart';
 import 'window_input_region.dart';
 import 'window_shadow.dart';
 import 'window_transition.dart';
 
-// Hide the window's initial black surface until GTK paints Flutter's first
-// frame and the user first interacts with the notch. Non-zero alpha also keeps
-// the layered Windows window hit-testable for pointer events.
+// Linux maps the window before Flutter paints its first frame, so GTK's black
+// surface shows through until the user first interacts with the notch. Windows
+// keeps the window hidden until the first frame and relies on layered mouse
+// pass-through instead.
 const double _initialOpacity = 1 / 255;
 
 enum _WindowState { collapsed, expanded }
@@ -32,6 +34,7 @@ class QuakyWindowHost {
   );
 
   late Window _window;
+  late SurfaceGeometry _geometry;
   Rect? _fixedBounds;
   WindowInputRegion? _inputRegion;
   WindowShadowController? _windowShadow;
@@ -45,7 +48,7 @@ class QuakyWindowHost {
     onLeave: collapse,
     onHoveringChanged: _handleHoveringChanged,
     isInside: _inputRegion?.contains,
-    onPointer: _inputRegion?.updatePointer,
+    onPointer: (position) => _inputRegion?.updatePointer(position) ?? true,
   );
 
   _WindowState _state = _WindowState.collapsed;
@@ -57,6 +60,8 @@ class QuakyWindowHost {
 
   ValueListenable<NotchShadowStyle> get shadowStyle => _shadowStyle;
 
+  SurfaceGeometry get geometry => _geometry;
+
   void expand() => _switchTo(_WindowState.expanded);
 
   void collapse() => _switchTo(_WindowState.collapsed);
@@ -67,8 +72,12 @@ class QuakyWindowHost {
     _windowShadow?.updateProgress(progress);
   }
 
+  void _handleGeometryChanged() {
+    _inputRegion?.updateGeometry();
+  }
+
   void _handleHoveringChanged(bool hovering) {
-    if (hovering) {
+    if (hovering && Platform.isLinux) {
       _window.opacity = 1;
     }
     _windowShadow?.setHovering(hovering);
@@ -97,12 +106,9 @@ class QuakyWindowHost {
       displaySize.width,
       displaySize.height,
     );
-    final maxSize = maxTransitionSize(
-      expanded: expandedWindowSize,
-      collapsed: collapsedWindowSize,
-    );
-    final fixedBounds = topCenterBounds(
-      windowSize: Size(maxSize.width, maxSize.height.ceilToDouble()),
+    final panelSize = panelSizeFor(displaySize);
+    final panelBounds = topCenterBounds(
+      windowSize: panelSize,
       displayBounds: displayBounds,
     );
 
@@ -114,10 +120,15 @@ class QuakyWindowHost {
         throw StateError('No current window found.');
       }
       _window = window;
-      _initializeWindow(fixedBounds);
-    } else if (fixedBounds != _fixedBounds) {
-      _fixedBounds = fixedBounds;
-      _applyBounds(fixedBounds);
+      _geometry = SurfaceGeometry(panelSize: panelSize);
+      _initializeWindow(panelBounds);
+      _geometry.addListener(_handleGeometryChanged);
+    } else {
+      _geometry.updatePanelSize(panelSize);
+      if (panelBounds != _fixedBounds) {
+        _fixedBounds = panelBounds;
+        _applyBounds(panelBounds);
+      }
     }
 
     if (target == _WindowState.expanded) {
@@ -161,8 +172,10 @@ class QuakyWindowHost {
     _fixedBounds = bounds;
     _applyBounds(bounds);
     _windowShadow = WindowShadowController(progress: 0, style: _shadowStyle);
-    _inputRegion = WindowInputRegion(_window, progress: 0);
-    _window.opacity = _initialOpacity;
+    _inputRegion = WindowInputRegion(_window, geometry: _geometry, progress: 0);
+    if (Platform.isLinux) {
+      _window.opacity = _initialOpacity;
+    }
     WidgetsFlutterBinding.ensureInitialized().waitUntilFirstFrameRasterized
         .then((_) {
           _window.showInactive();

@@ -232,7 +232,10 @@ void main() {
       onHover: () => hoverCount++,
       onLeave: () => leaveCount++,
       isInside: (position) => position.dx < 480,
-      onPointer: pointers.add,
+      onPointer: (position) {
+        pointers.add(position);
+        return true;
+      },
     );
     addTearDown(trigger.disable);
 
@@ -264,7 +267,10 @@ void main() {
     final trigger = HoverTrigger(
       onHover: () {},
       onLeave: () {},
-      onPointer: pointers.add,
+      onPointer: (position) {
+        pointers.add(position);
+        return true;
+      },
     );
     addTearDown(trigger.disable);
 
@@ -272,5 +278,57 @@ void main() {
     _dispatch(const PointerAddedEvent(position: _inside));
     _dispatch(const PointerRemovedEvent(position: _outside));
     expect(pointers, [_inside, null]);
+  });
+
+  testWidgets('ignores consumed pointer removal and keeps dwell running', (
+    tester,
+  ) async {
+    var hoverCount = 0;
+    var consume = true;
+    final pointers = <Offset?>[];
+    final hovering = <bool>[];
+    final trigger = HoverTrigger(
+      onHover: () => hoverCount++,
+      onLeave: () {},
+      onHoveringChanged: hovering.add,
+      onPointer: (position) {
+        pointers.add(position);
+        if (position != null) return true;
+        final consumed = consume;
+        consume = false;
+        return !consumed;
+      },
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerAddedEvent(position: _inside));
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(hoverCount, 1);
+    expect(pointers, [_inside, null]);
+    expect(hovering, [true]);
+
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    expect(pointers, [_inside, null, null]);
+    expect(hovering, [true, false]);
+  });
+
+  testWidgets('consumed pointer removal does not start collapse timer', (
+    tester,
+  ) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(
+      onHover: () {},
+      onLeave: () => leaveCount++,
+      onPointer: (position) => position != null,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    _dispatch(const PointerHoverEvent(position: _inside));
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(leaveCount, 0);
   });
 }

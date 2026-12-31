@@ -24,7 +24,12 @@ class HoverTrigger {
   final VoidCallback onLeave;
   final ValueChanged<bool>? onHoveringChanged;
   final bool Function(Offset position)? isInside;
-  final ValueChanged<Offset?>? onPointer;
+
+  /// Receives each pointer position, or null when the pointer is removed.
+  /// Returns false when the event was consumed and must not be handled
+  /// further; only a removal is ever consumed, such as the removal generated
+  /// right after a forwarded movement on a mouse-transparent window.
+  final bool Function(Offset? position)? onPointer;
 
   _HoverMode? _mode;
   Timer? _timer;
@@ -64,7 +69,7 @@ class HoverTrigger {
         _handleLeave();
       }
     } else if (event is PointerRemovedEvent) {
-      onPointer?.call(null);
+      if (onPointer?.call(null) == false) return;
       _handleLeave();
     }
   }
