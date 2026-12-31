@@ -15,6 +15,7 @@ class HoverTrigger {
     this.onHoveringChanged,
     this.isInside,
     this.onPointer,
+    this.isPointerRemovalSpurious,
   }) {
     WidgetsFlutterBinding.ensureInitialized();
     GestureBinding.instance.pointerRouter.addGlobalRoute(_handlePointerEvent);
@@ -25,6 +26,10 @@ class HoverTrigger {
   final ValueChanged<bool>? onHoveringChanged;
   final bool Function(Offset position)? isInside;
   final ValueChanged<Offset?>? onPointer;
+
+  /// Reports whether the current pointer removal belongs to a forwarded
+  /// movement on a mouse-transparent window and must be ignored.
+  final bool Function()? isPointerRemovalSpurious;
 
   _HoverMode? _mode;
   Timer? _timer;
@@ -64,6 +69,7 @@ class HoverTrigger {
         _handleLeave();
       }
     } else if (event is PointerRemovedEvent) {
+      if (isPointerRemovalSpurious?.call() ?? false) return;
       onPointer?.call(null);
       _handleLeave();
     }

@@ -48,6 +48,8 @@ class QuakyWindowHost {
     onHoveringChanged: _handleHoveringChanged,
     isInside: _inputRegion?.contains,
     onPointer: _inputRegion?.updatePointer,
+    isPointerRemovalSpurious: () =>
+        _inputRegion?.consumeSpuriousPointerRemoval() ?? false,
   );
 
   _WindowState _state = _WindowState.collapsed;

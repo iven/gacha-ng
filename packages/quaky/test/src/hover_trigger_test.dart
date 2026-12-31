@@ -273,4 +273,52 @@ void main() {
     _dispatch(const PointerRemovedEvent(position: _outside));
     expect(pointers, [_inside, null]);
   });
+
+  testWidgets('ignores spurious pointer removal and keeps dwell running', (
+    tester,
+  ) async {
+    var hoverCount = 0;
+    var spurious = true;
+    final pointers = <Offset?>[];
+    final hovering = <bool>[];
+    final trigger = HoverTrigger(
+      onHover: () => hoverCount++,
+      onLeave: () {},
+      onHoveringChanged: hovering.add,
+      onPointer: pointers.add,
+      isPointerRemovalSpurious: () => spurious,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchHover();
+    _dispatch(const PointerAddedEvent(position: _inside));
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(hoverCount, 1);
+    expect(pointers, [_inside]);
+    expect(hovering, [true]);
+
+    spurious = false;
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    expect(pointers, [_inside, null]);
+    expect(hovering, [true, false]);
+  });
+
+  testWidgets('spurious pointer removal does not start collapse timer', (
+    tester,
+  ) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(
+      onHover: () {},
+      onLeave: () => leaveCount++,
+      isPointerRemovalSpurious: () => true,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    _dispatch(const PointerHoverEvent(position: _inside));
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(leaveCount, 0);
+  });
 }
