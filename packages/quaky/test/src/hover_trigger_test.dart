@@ -80,7 +80,7 @@ void main() {
     expect(hoverCount, 0);
   });
 
-  testWidgets('starts collapse timer on leave and collapses after 500ms', (
+  testWidgets('starts collapse timer on leave and collapses after 1s', (
     tester,
   ) async {
     var leaveCount = 0;
@@ -89,10 +89,43 @@ void main() {
 
     trigger.watchLeave();
     _dispatch(const PointerRemovedEvent(position: _outside));
-    await tester.pump(const Duration(milliseconds: 499));
+    await tester.pump(const Duration(milliseconds: 999));
     expect(leaveCount, 0);
 
     await tester.pump(const Duration(milliseconds: 1));
+    expect(leaveCount, 1);
+  });
+
+  testWidgets('uses the configured auto-collapse delay', (tester) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(
+      onHover: () {},
+      onLeave: () => leaveCount++,
+      autoCollapseDelay: const Duration(seconds: 2),
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump(const Duration(milliseconds: 1999));
+    expect(leaveCount, 0);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(leaveCount, 1);
+  });
+
+  testWidgets('collapses on the next tick with a zero delay', (tester) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(
+      onHover: () {},
+      onLeave: () => leaveCount++,
+      autoCollapseDelay: Duration.zero,
+    );
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump(Duration.zero);
     expect(leaveCount, 1);
   });
 
@@ -103,9 +136,9 @@ void main() {
 
     trigger.watchLeave();
     _dispatch(const PointerRemovedEvent(position: _outside));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 600));
     _dispatch(const PointerHoverEvent(position: _inside));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 600));
     expect(leaveCount, 0);
   });
 
@@ -128,7 +161,7 @@ void main() {
     _dispatch(const PointerRemovedEvent(position: _outside));
     await tester.pump(const Duration(milliseconds: 100));
     trigger.watchHover();
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 1000));
     expect(leaveCount, 0);
   });
 
@@ -144,7 +177,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     trigger.disable();
     _dispatch(const PointerRemovedEvent(position: _outside));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 1000));
     expect(leaveCount, 0);
   });
 
@@ -253,7 +286,7 @@ void main() {
 
     trigger.watchLeave();
     _dispatch(const PointerHoverEvent(position: Offset(600, 10)));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 1000));
     expect(leaveCount, 1);
     expect(pointers, [
       const Offset(600, 10),
@@ -328,7 +361,7 @@ void main() {
     trigger.watchLeave();
     _dispatch(const PointerHoverEvent(position: _inside));
     _dispatch(const PointerRemovedEvent(position: _outside));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 1000));
     expect(leaveCount, 0);
   });
 
@@ -341,7 +374,24 @@ void main() {
 
     trigger.watchLeave();
     trigger.scheduleLeave();
-    await tester.pump(const Duration(milliseconds: 499));
+    await tester.pump(const Duration(milliseconds: 999));
+    expect(leaveCount, 0);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(leaveCount, 1);
+  });
+
+  testWidgets('scheduleLeave uses the current auto-collapse delay', (
+    tester,
+  ) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(onHover: () {}, onLeave: () => leaveCount++);
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    trigger.autoCollapseDelay = const Duration(seconds: 2);
+    trigger.scheduleLeave();
+    await tester.pump(const Duration(milliseconds: 1999));
     expect(leaveCount, 0);
 
     await tester.pump(const Duration(milliseconds: 1));
@@ -357,12 +407,12 @@ void main() {
 
     trigger.watchLeave();
     _dispatch(const PointerRemovedEvent(position: _outside));
-    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump(const Duration(milliseconds: 900));
     trigger.scheduleLeave();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 100));
     expect(leaveCount, 0);
 
-    await tester.pump(const Duration(milliseconds: 449));
+    await tester.pump(const Duration(milliseconds: 899));
     expect(leaveCount, 0);
     await tester.pump(const Duration(milliseconds: 1));
     expect(leaveCount, 1);
@@ -377,9 +427,9 @@ void main() {
 
     trigger.watchLeave();
     trigger.scheduleLeave();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 600));
     _dispatch(const PointerHoverEvent(position: _inside));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 600));
     expect(leaveCount, 0);
   });
 
@@ -389,12 +439,12 @@ void main() {
     addTearDown(trigger.disable);
 
     trigger.scheduleLeave();
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 1000));
     expect(leaveCount, 0);
 
     trigger.watchHover();
     trigger.scheduleLeave();
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 1000));
     expect(leaveCount, 0);
   });
 

@@ -4,7 +4,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 const Duration _dwellDuration = Duration(milliseconds: 250);
-const Duration _autoCollapseDelay = Duration(milliseconds: 500);
 
 enum _HoverMode { hover, leave }
 
@@ -15,6 +14,7 @@ class HoverTrigger {
     this.onHoveringChanged,
     this.isInside,
     this.onPointer,
+    this.autoCollapseDelay = const Duration(seconds: 1),
   }) {
     WidgetsFlutterBinding.ensureInitialized();
     GestureBinding.instance.pointerRouter.addGlobalRoute(_handlePointerEvent);
@@ -30,6 +30,9 @@ class HoverTrigger {
   /// further; only a removal is ever consumed, such as the removal generated
   /// right after a forwarded movement on a mouse-transparent window.
   final bool Function(Offset? position)? onPointer;
+
+  /// Delay between the pointer leaving and the auto-collapse callback firing.
+  Duration autoCollapseDelay;
 
   _HoverMode? _mode;
   Timer? _timer;
@@ -92,7 +95,7 @@ class HoverTrigger {
 
   void _scheduleCollapse() {
     if (_mode == _HoverMode.leave) {
-      _timer ??= Timer(_autoCollapseDelay, _handleLeaveElapsed);
+      _timer ??= Timer(autoCollapseDelay, _handleLeaveElapsed);
     } else {
       _cancelTimer();
     }
