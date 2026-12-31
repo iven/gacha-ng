@@ -331,4 +331,84 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(leaveCount, 0);
   });
+
+  testWidgets('scheduleLeave starts collapse timer in leave mode', (
+    tester,
+  ) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(onHover: () {}, onLeave: () => leaveCount++);
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    trigger.scheduleLeave();
+    await tester.pump(const Duration(milliseconds: 499));
+    expect(leaveCount, 0);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(leaveCount, 1);
+  });
+
+  testWidgets('scheduleLeave restarts a pending collapse timer', (
+    tester,
+  ) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(onHover: () {}, onLeave: () => leaveCount++);
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    await tester.pump(const Duration(milliseconds: 450));
+    trigger.scheduleLeave();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(leaveCount, 0);
+
+    await tester.pump(const Duration(milliseconds: 449));
+    expect(leaveCount, 0);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(leaveCount, 1);
+  });
+
+  testWidgets('re-entry cancels collapse timer started by scheduleLeave', (
+    tester,
+  ) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(onHover: () {}, onLeave: () => leaveCount++);
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    trigger.scheduleLeave();
+    await tester.pump(const Duration(milliseconds: 300));
+    _dispatch(const PointerHoverEvent(position: _inside));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(leaveCount, 0);
+  });
+
+  testWidgets('scheduleLeave does nothing outside leave mode', (tester) async {
+    var leaveCount = 0;
+    final trigger = HoverTrigger(onHover: () {}, onLeave: () => leaveCount++);
+    addTearDown(trigger.disable);
+
+    trigger.scheduleLeave();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(leaveCount, 0);
+
+    trigger.watchHover();
+    trigger.scheduleLeave();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(leaveCount, 0);
+  });
+
+  testWidgets('reports whether the pointer is inside', (tester) async {
+    final trigger = HoverTrigger(onHover: () {}, onLeave: () {});
+    addTearDown(trigger.disable);
+
+    trigger.watchLeave();
+    expect(trigger.isHovering, isFalse);
+
+    _dispatch(const PointerHoverEvent(position: _inside));
+    expect(trigger.isHovering, isTrue);
+
+    _dispatch(const PointerRemovedEvent(position: _outside));
+    expect(trigger.isHovering, isFalse);
+  });
 }

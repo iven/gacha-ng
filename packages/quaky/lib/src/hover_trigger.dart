@@ -51,6 +51,17 @@ class HoverTrigger {
     _setHovering(false);
   }
 
+  /// Whether the pointer is currently inside the trigger area.
+  bool get isHovering => _hovering;
+
+  /// Restarts the auto-collapse countdown for an expanded notch whose pointer
+  /// is already outside.
+  void scheduleLeave() {
+    if (_mode != _HoverMode.leave) return;
+    _cancelTimer();
+    _scheduleCollapse();
+  }
+
   void _handlePointerEvent(PointerEvent event) {
     final mode = _mode;
     if (mode == null) return;
@@ -76,6 +87,10 @@ class HoverTrigger {
 
   void _handleLeave() {
     _setHovering(false);
+    _scheduleCollapse();
+  }
+
+  void _scheduleCollapse() {
     if (_mode == _HoverMode.leave) {
       _timer ??= Timer(_autoCollapseDelay, _handleLeaveElapsed);
     } else {

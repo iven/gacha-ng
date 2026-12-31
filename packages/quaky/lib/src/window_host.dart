@@ -42,10 +42,11 @@ class QuakyWindowHost {
     opacity: 0,
     blurRadius: 10,
   ));
+  final ValueNotifier<bool> _pinned = ValueNotifier(false);
 
   late final HoverTrigger _hoverTrigger = HoverTrigger(
     onHover: expand,
-    onLeave: collapse,
+    onLeave: _handleLeave,
     onHoveringChanged: _handleHoveringChanged,
     isInside: _inputRegion?.contains,
     onPointer: (position) => _inputRegion?.updatePointer(position) ?? true,
@@ -60,11 +61,41 @@ class QuakyWindowHost {
 
   ValueListenable<NotchShadowStyle> get shadowStyle => _shadowStyle;
 
+  ValueListenable<bool> get pinned => _pinned;
+
   SurfaceGeometry get geometry => _geometry;
 
   void expand() => _switchTo(_WindowState.expanded);
 
-  void collapse() => _switchTo(_WindowState.collapsed);
+  void collapse() {
+    _pinned.value = false;
+    _switchTo(_WindowState.collapsed);
+  }
+
+  void pin() {
+    _pinned.value = true;
+    expand();
+  }
+
+  void unpin() {
+    _pinned.value = false;
+    if (!_hoverTrigger.isHovering) {
+      _hoverTrigger.scheduleLeave();
+    }
+  }
+
+  void togglePin() {
+    if (_pinned.value) {
+      unpin();
+    } else {
+      pin();
+    }
+  }
+
+  void _handleLeave() {
+    if (_pinned.value) return;
+    collapse();
+  }
 
   void _handleAnimationChanged() {
     final progress = _transition.animation.value;
