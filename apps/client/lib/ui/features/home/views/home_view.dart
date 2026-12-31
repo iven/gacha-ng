@@ -52,6 +52,16 @@ class _HomeViewState extends State<HomeView> {
                 },
                 child: const Text('Keep collapsed 5s'),
               ),
+              TextButton(
+                onPressed: () {
+                  windowHost.collapse();
+                  Future<void>.delayed(
+                    const Duration(seconds: 3),
+                    () => windowHost.expand(takeFocus: false),
+                  );
+                },
+                child: const Text('Expand without focus 3s'),
+              ),
               Text('Auto collapse: ${seconds}s'),
               SizedBox(
                 width: 200,
