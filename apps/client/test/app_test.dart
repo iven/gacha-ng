@@ -26,6 +26,7 @@ void main() {
     expect(find.text('Gacha'), findsOneWidget);
     expect(find.text('Pin'), findsNothing);
     expect(find.text('Keep collapsed 5s'), findsNothing);
+    expect(find.text('Expand without focus 3s'), findsNothing);
     expect(find.byType(Slider), findsNothing);
     expect(find.text('Auto collapse: 1s'), findsNothing);
 
@@ -46,6 +47,7 @@ void main() {
 
     expect(find.text('Pin'), findsOneWidget);
     expect(find.text('Keep collapsed 5s'), findsOneWidget);
+    expect(find.text('Expand without focus 3s'), findsOneWidget);
     expect(find.text('Auto collapse: 1s'), findsOneWidget);
     expect(find.byType(Slider), findsOneWidget);
 

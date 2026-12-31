@@ -30,7 +30,7 @@ class QuakyWindowHost {
   static final QuakyWindowHost _instance = QuakyWindowHost._();
 
   late final WindowTransition _transition = WindowTransition(
-    onCompleted: () => _window.focus(),
+    onCompleted: _handleTransitionCompleted,
   );
 
   late Window _window;
@@ -55,6 +55,7 @@ class QuakyWindowHost {
 
   _WindowState _state = _WindowState.collapsed;
   bool _initialized = false;
+  bool _focusWhenTransitionCompletes = false;
 
   static bool get isSupported => Platform.isLinux || Platform.isWindows;
 
@@ -70,8 +71,18 @@ class QuakyWindowHost {
 
   SurfaceGeometry get geometry => _geometry;
 
-  void expand() {
+  void expand({bool takeFocus = true}) {
     if (_keepCollapsed.value) return;
+    if (_state == _WindowState.expanded) {
+      if (!takeFocus) return;
+      if (_transition.animation.isCompleted) {
+        _window.focus();
+      } else {
+        _focusWhenTransitionCompletes = true;
+      }
+      return;
+    }
+    _focusWhenTransitionCompletes = takeFocus;
     _switchTo(_WindowState.expanded);
   }
 
@@ -128,6 +139,12 @@ class QuakyWindowHost {
     collapse();
   }
 
+  void _handleTransitionCompleted() {
+    if (!_focusWhenTransitionCompletes) return;
+    _focusWhenTransitionCompletes = false;
+    _window.focus();
+  }
+
   void _handleAnimationChanged() {
     final progress = _transition.animation.value;
     _inputRegion?.updateProgress(progress);
@@ -143,6 +160,9 @@ class QuakyWindowHost {
       _window.opacity = 1;
     }
     _windowShadow?.setHovering(hovering);
+    if (hovering && _state == _WindowState.expanded) {
+      expand();
+    }
   }
 
   void _switchTo(_WindowState target) {
@@ -211,6 +231,7 @@ class QuakyWindowHost {
   }
 
   void _collapse() {
+    _focusWhenTransitionCompletes = false;
     if (_window.isFocused) {
       _window.blur();
     }
