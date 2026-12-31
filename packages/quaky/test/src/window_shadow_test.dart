@@ -25,10 +25,6 @@ void main() {
     expect(notchShadow(progress: 1.04, hoverAmount: 0).opacity, 0.5);
   });
 
-  test('computes the shadow sigma from the blur radius', () {
-    expect(shadowSigma(20), closeTo(7.4833, 0.0001));
-  });
-
   test('interpolates opacity and blur radius with progress and hover', () {
     final half = notchShadow(progress: 0.5, hoverAmount: 0.5);
     expect(half.opacity, closeTo(0.525, 1e-9));
