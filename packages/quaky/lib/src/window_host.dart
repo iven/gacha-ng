@@ -129,7 +129,6 @@ class QuakyWindowHost {
 
   void _expand() {
     _window.isNonActivating = false;
-    _window.opacity = 1;
     _window.isAlwaysOnTop = true;
 
     _hoverTrigger.watchLeave();
