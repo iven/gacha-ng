@@ -83,7 +83,7 @@ class QuakyWindowHost {
     _keepCollapsed.value = value;
     if (value) {
       _collapseWindow();
-    } else if (_hoverTrigger.isHovering) {
+    } else if (_pinned.value || _hoverTrigger.isHovering) {
       expand();
     }
   }
