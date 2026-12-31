@@ -6,27 +6,44 @@ import 'package:gacha/data/services/storage/local_storage.dart';
 import 'package:gacha/ui/features/home/views/home_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:quaky/quaky.dart';
 
 void main() {
+  final config = AppConfig(
+    apiBaseUrl: 'https://api.example.test',
+    supabaseUrl: 'https://project.supabase.co',
+    supabasePublishableKey: 'sb_publishable_test',
+  );
+
   testWidgets('renders home view through router and provides dependencies', (
     tester,
   ) async {
-    final config = AppConfig(
-      apiBaseUrl: 'https://api.example.test',
-      supabaseUrl: 'https://project.supabase.co',
-      supabasePublishableKey: 'sb_publishable_test',
-    );
-
     await tester.pumpWidget(GachaApp(config: config));
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeView), findsOneWidget);
     expect(find.byType(Scaffold), findsOneWidget);
     expect(find.text('Gacha'), findsOneWidget);
+    expect(find.text('Pin'), findsNothing);
 
     final context = tester.element(find.byType(HomeView));
     expect(context.read<AppConfig>(), same(config));
     expect(context.read<ApiClient>(), isA<ApiClient>());
     expect(context.read<LocalStorage>(), isA<LocalStorage>());
+    expect(context.read<QuakyWindowHost?>(), isNull);
+  });
+
+  testWidgets('shows pin button when a window host is provided', (
+    tester,
+  ) async {
+    final windowHost = QuakyWindowHost();
+
+    await tester.pumpWidget(GachaApp(config: config, windowHost: windowHost));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pin'), findsOneWidget);
+
+    final context = tester.element(find.byType(HomeView));
+    expect(context.read<QuakyWindowHost?>(), same(windowHost));
   });
 }

@@ -7,11 +7,13 @@ import 'package:gacha/routing/router.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:quaky/quaky.dart';
 
 class GachaApp extends StatefulWidget {
-  const GachaApp({super.key, required this.config});
+  const GachaApp({super.key, required this.config, this.windowHost});
 
   final AppConfig config;
+  final QuakyWindowHost? windowHost;
 
   @override
   State<GachaApp> createState() => _GachaAppState();
@@ -37,6 +39,7 @@ class _GachaAppState extends State<GachaApp> {
     return MultiProvider(
       providers: [
         Provider<AppConfig>.value(value: widget.config),
+        Provider<QuakyWindowHost?>.value(value: widget.windowHost),
         Provider<ApiClient>(
           create: (context) =>
               ApiClient(baseUrl: context.read<AppConfig>().apiBaseUrl),
