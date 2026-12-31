@@ -11,6 +11,11 @@ import 'window_input_region.dart';
 import 'window_shadow.dart';
 import 'window_transition.dart';
 
+// Keep the collapsed window almost transparent so its initial surface stays
+// hidden before Flutter paints a transparent frame. Non-zero alpha also keeps
+// the layered Windows window hit-testable for pointer events.
+const double _collapsedOpacity = 1 / 255;
+
 enum _WindowState { collapsed, expanded }
 
 class QuakyWindowHost {
@@ -24,6 +29,7 @@ class QuakyWindowHost {
 
   late final WindowTransition _transition = WindowTransition(
     onCompleted: () => _window.focus(),
+    onDismissed: () => _window.opacity = _collapsedOpacity,
   );
 
   late Window _window;
@@ -121,6 +127,7 @@ class QuakyWindowHost {
 
   void _expand() {
     _window.isNonActivating = false;
+    _window.opacity = 1;
     _window.isAlwaysOnTop = true;
 
     _hoverTrigger.watchLeave();
@@ -154,6 +161,7 @@ class QuakyWindowHost {
     _applyBounds(bounds);
     _windowShadow = WindowShadowController(progress: 0, style: _shadowStyle);
     _inputRegion = WindowInputRegion(_window, progress: 0);
+    _window.opacity = _collapsedOpacity;
     WidgetsFlutterBinding.ensureInitialized().waitUntilFirstFrameRasterized
         .then((_) {
           _window.showInactive();

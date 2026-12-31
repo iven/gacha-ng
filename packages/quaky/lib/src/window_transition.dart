@@ -54,7 +54,7 @@ Size maxTransitionSize({required Size expanded, required Size collapsed}) {
 
 /// Animates the expand and collapse transition.
 class WindowTransition {
-  WindowTransition({required this.onCompleted}) {
+  WindowTransition({required this.onCompleted, this.onDismissed}) {
     _controller = AnimationController(
       vsync: const HostTickerProvider(),
       duration: _duration,
@@ -67,6 +67,7 @@ class WindowTransition {
   }
 
   final VoidCallback onCompleted;
+  final VoidCallback? onDismissed;
 
   late final AnimationController _controller;
   late final CurvedAnimation animation;
@@ -82,6 +83,8 @@ class WindowTransition {
   void _handleStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed) {
       onCompleted();
+    } else if (status == AnimationStatus.dismissed) {
+      onDismissed?.call();
     }
   }
 }
