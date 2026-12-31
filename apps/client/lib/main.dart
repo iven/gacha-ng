@@ -19,7 +19,7 @@ void main() {
             shadowStyle: windowHost.shadowStyle,
             geometry: windowHost.geometry,
             backgroundColor: ThemeData().scaffoldBackgroundColor,
-            child: SizedBox(width: 480, child: app),
+            child: SizedBox(width: 480, height: 360, child: app),
           ),
   );
 }
