@@ -12,9 +12,10 @@ import 'window_input_region.dart';
 import 'window_shadow.dart';
 import 'window_transition.dart';
 
-// Hide the window's initial black surface until GTK paints Flutter's first
-// frame and the user first interacts with the notch. Non-zero alpha also keeps
-// the layered Windows window hit-testable for pointer events.
+// Linux maps the window before Flutter paints its first frame, so GTK's black
+// surface shows through until the user first interacts with the notch. Windows
+// keeps the window hidden until the first frame and relies on layered mouse
+// pass-through instead.
 const double _initialOpacity = 1 / 255;
 
 enum _WindowState { collapsed, expanded }
@@ -78,7 +79,7 @@ class QuakyWindowHost {
   }
 
   void _handleHoveringChanged(bool hovering) {
-    if (hovering) {
+    if (hovering && Platform.isLinux) {
       _window.opacity = 1;
     }
     _windowShadow?.setHovering(hovering);
@@ -174,7 +175,9 @@ class QuakyWindowHost {
     _applyBounds(bounds);
     _windowShadow = WindowShadowController(progress: 0, style: _shadowStyle);
     _inputRegion = WindowInputRegion(_window, geometry: _geometry, progress: 0);
-    _window.opacity = _initialOpacity;
+    if (Platform.isLinux) {
+      _window.opacity = _initialOpacity;
+    }
     WidgetsFlutterBinding.ensureInitialized().waitUntilFirstFrameRasterized
         .then((_) {
           _window.showInactive();
