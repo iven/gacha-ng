@@ -34,10 +34,12 @@ check-quaky:
 # build-client-windows-kernel builds the Dart kernel for the debug shell on
 # Linux.
 build-client-windows-debug:
+	$(MAKE) prime-hooks-cache
 	flutter pub get --enforce-lockfile
 	cd apps/client && flutter build windows --debug --dart-define-from-file=config/prod.json
 
 build-client-windows-kernel:
+	$(MAKE) prime-hooks-cache
 	flutter pub get --enforce-lockfile
 	cd apps/client && dart run tool/windows/build_windows_kernel.dart
 
