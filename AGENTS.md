@@ -94,9 +94,11 @@ multi-section structure unless explicitly requested.
 - Dart uses pub workspaces; the root `pubspec.lock` is committed, and
   `check-quaky` verifies it with `flutter pub get --enforce-lockfile` at the
   repository root (`check-client` runs `check-quaky` first). Commit
-  Flutter-generated platform shells
-  and `.metadata`; do not edit generated shell code by hand. Do not pin a Flutter
-  SDK version in the repository or use FVM.
+  Flutter-generated platform shells and `.metadata`; do not edit files that
+  Flutter regenerates, such as `generated_plugin_registrant.*` and
+  `windows/flutter/ephemeral/`. App-specific changes to runner code under
+  `windows/runner/` or `linux/runner/` are allowed; explain the reason in a
+  comment. Do not pin a Flutter SDK version in the repository or use FVM.
 - Client configuration is compile-time and public only: `config/dev.json` and
   `config/prod.json` are passed with `--dart-define-from-file` and read through
   `AppConfig`. Builds pass the matching config file; tests run through
