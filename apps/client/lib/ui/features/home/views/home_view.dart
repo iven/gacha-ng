@@ -14,7 +14,7 @@ class HomeView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text('Gacha'),
-            if (windowHost != null)
+            if (windowHost != null) ...[
               ValueListenableBuilder<bool>(
                 valueListenable: windowHost.pinned,
                 builder: (context, pinned, _) => TextButton(
@@ -22,6 +22,17 @@ class HomeView extends StatelessWidget {
                   child: Text(pinned ? 'Unpin' : 'Pin'),
                 ),
               ),
+              TextButton(
+                onPressed: () {
+                  windowHost.setKeepCollapsed(true);
+                  Future<void>.delayed(
+                    const Duration(seconds: 5),
+                    () => windowHost.setKeepCollapsed(false),
+                  );
+                },
+                child: const Text('Keep collapsed 5s'),
+              ),
+            ],
           ],
         ),
       ),
