@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' show Canvas, Color, MaskFilter, BlurStyle, Size, lerpDouble;
 
 import 'package:flutter/widgets.dart';
@@ -73,14 +72,8 @@ class WindowShadowController {
   }
 }
 
-/// Gaussian sigma approximated by the shadow mask blur: three box-blur passes
-/// of radius ceil(blurRadius / 3).
-double shadowSigma(double blurRadius) {
-  final radius = (blurRadius / 3).ceil();
-  return math.sqrt(radius * (radius + 1));
-}
-
-/// Paints the Flutter-drawn shadow around the notch outline.
+/// Paints the Flutter-drawn shadow around the notch outline. SwiftUI's shadow
+/// radius is the Gaussian standard deviation, which matches [MaskFilter.blur].
 void paintNotchShadow(
   Canvas canvas,
   Size size, {
@@ -91,6 +84,6 @@ void paintNotchShadow(
     notchPath(size),
     Paint()
       ..color = Color.fromRGBO(0, 0, 0, opacity)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadowSigma(blurRadius)),
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, blurRadius),
   );
 }

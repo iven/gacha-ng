@@ -220,9 +220,11 @@ void main() {
     final image = await _capture(tester);
     // Card bounds are x=350..610, y=0..165; sample outside the bounds.
     final below = await _pixelAt(tester, image, 480, 170);
+    final spread = await _pixelAt(tester, image, 480, 190);
     final left = await _pixelAt(tester, image, 348, 100);
     final far = await _pixelAt(tester, image, 10, 300);
     expect(below.a, greaterThan(0));
+    expect(spread.a, greaterThan(0.05));
     expect(left.a, greaterThan(0));
     expect(far.a, 0);
   });
