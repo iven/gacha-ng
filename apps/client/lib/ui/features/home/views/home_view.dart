@@ -2,12 +2,32 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:quaky/quaky.dart';
 
-class HomeView extends StatelessWidget {
+class HomeView extends StatefulWidget {
   const HomeView({super.key});
+
+  @override
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
+  bool _initialized = false;
+  double _autoCollapseSeconds = 1;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    final delay = context.read<QuakyWindowHost?>()?.autoCollapseDelay;
+    if (delay != null) {
+      _autoCollapseSeconds = delay.inSeconds.clamp(0, 5).toDouble();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final windowHost = context.read<QuakyWindowHost?>();
+    final seconds = _autoCollapseSeconds.round();
     return Scaffold(
       body: Center(
         child: Column(
@@ -31,6 +51,22 @@ class HomeView extends StatelessWidget {
                   );
                 },
                 child: const Text('Keep collapsed 5s'),
+              ),
+              Text('Auto collapse: ${seconds}s'),
+              SizedBox(
+                width: 200,
+                child: Slider(
+                  value: _autoCollapseSeconds,
+                  min: 0,
+                  max: 5,
+                  divisions: 5,
+                  onChanged: (value) {
+                    setState(() => _autoCollapseSeconds = value);
+                    windowHost.setAutoCollapseDelay(
+                      Duration(seconds: value.round()),
+                    );
+                  },
+                ),
               ),
             ],
           ],

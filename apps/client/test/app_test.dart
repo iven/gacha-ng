@@ -26,6 +26,8 @@ void main() {
     expect(find.text('Gacha'), findsOneWidget);
     expect(find.text('Pin'), findsNothing);
     expect(find.text('Keep collapsed 5s'), findsNothing);
+    expect(find.byType(Slider), findsNothing);
+    expect(find.text('Auto collapse: 1s'), findsNothing);
 
     final context = tester.element(find.byType(HomeView));
     expect(context.read<AppConfig>(), same(config));
@@ -44,8 +46,39 @@ void main() {
 
     expect(find.text('Pin'), findsOneWidget);
     expect(find.text('Keep collapsed 5s'), findsOneWidget);
+    expect(find.text('Auto collapse: 1s'), findsOneWidget);
+    expect(find.byType(Slider), findsOneWidget);
 
     final context = tester.element(find.byType(HomeView));
     expect(context.read<QuakyWindowHost?>(), same(windowHost));
+  });
+
+  testWidgets('updates the auto-collapse delay from the slider', (
+    tester,
+  ) async {
+    final windowHost = QuakyWindowHost();
+
+    await tester.pumpWidget(GachaApp(config: config, windowHost: windowHost));
+    await tester.pumpAndSettle();
+
+    final slider = tester.widget<Slider>(find.byType(Slider));
+    slider.onChanged!(3);
+    await tester.pump();
+
+    expect(find.text('Auto collapse: 3s'), findsOneWidget);
+    expect(windowHost.autoCollapseDelay, const Duration(seconds: 3));
+  });
+
+  testWidgets('initializes the slider from the host auto-collapse delay', (
+    tester,
+  ) async {
+    final windowHost = QuakyWindowHost()
+      ..setAutoCollapseDelay(const Duration(seconds: 4));
+
+    await tester.pumpWidget(GachaApp(config: config, windowHost: windowHost));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Auto collapse: 4s'), findsOneWidget);
+    expect(tester.widget<Slider>(find.byType(Slider)).value, 4);
   });
 }

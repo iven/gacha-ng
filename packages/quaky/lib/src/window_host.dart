@@ -49,7 +49,7 @@ class QuakyWindowHost {
     onHover: expand,
     onLeave: _handleLeave,
     onHoveringChanged: _handleHoveringChanged,
-    isInside: _inputRegion?.contains,
+    isInside: (position) => _inputRegion?.contains(position) ?? true,
     onPointer: (position) => _inputRegion?.updatePointer(position) ?? true,
   );
 
@@ -65,6 +65,8 @@ class QuakyWindowHost {
   ValueListenable<bool> get pinned => _pinned;
 
   ValueListenable<bool> get keepCollapsed => _keepCollapsed;
+
+  Duration get autoCollapseDelay => _hoverTrigger.autoCollapseDelay;
 
   SurfaceGeometry get geometry => _geometry;
 
@@ -85,6 +87,17 @@ class QuakyWindowHost {
       _collapseWindow();
     } else if (_pinned.value || _hoverTrigger.isHovering) {
       expand();
+    }
+  }
+
+  void setAutoCollapseDelay(Duration delay) {
+    if (delay.isNegative) {
+      throw ArgumentError.value(delay, 'delay', 'must not be negative');
+    }
+    if (_hoverTrigger.autoCollapseDelay == delay) return;
+    _hoverTrigger.autoCollapseDelay = delay;
+    if (!_hoverTrigger.isHovering) {
+      _hoverTrigger.scheduleLeave();
     }
   }
 
