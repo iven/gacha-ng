@@ -23,15 +23,13 @@ void main() {
   });
 
   test('clamps progress when the expand curve overshoots', () {
-    var peak = 0.0;
-    for (var i = 0; i <= 1000; i++) {
-      final value = expandCurve.transform(i / 1000);
-      if (value > peak) {
-        peak = value;
-      }
-    }
-    expect(peak, greaterThan(1));
-    expect(notchShadow(progress: peak, hoverAmount: 0).opacity, 0.5);
+    expect(expandPeak, greaterThan(1));
+    expect(notchShadow(progress: expandPeak, hoverAmount: 0).opacity, 0.5);
+  });
+
+  test('computes the shadow reach from the largest hover blur', () {
+    expect(shadowSigma(20), closeTo(7.4833, 0.0001));
+    expect(shadowReach, 23);
   });
 
   test('interpolates opacity and blur radius with progress and hover', () {

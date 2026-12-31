@@ -2,29 +2,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'window_bounds.dart';
-
 const double _contentSafeArea = 15;
 const double _topCornerRadius = 15;
 const double _bottomCornerRadius = 20;
 const int _outlineSegmentsPerCurve = 8;
 
-/// Matches DynamicNotchKit's expanded content `safeAreaInset`. The current
-/// value equals `_topCornerRadius`, but layout spacing and outline geometry
-/// stay independent.
+/// Matches DynamicNotchKit's expanded content spacing: `safeAreaInset` of 15
+/// on each side and at the bottom, plus the outer `topCornerRadius` of 15 on
+/// each side. Size calculations use only this constant.
 const EdgeInsets notchContentPadding = EdgeInsets.fromLTRB(
-  _contentSafeArea,
+  _contentSafeArea + _topCornerRadius,
   0,
-  _contentSafeArea,
+  _contentSafeArea + _topCornerRadius,
   _contentSafeArea,
 );
 
 typedef _NotchSegment = ({Offset? control, Offset end});
-
-double notchHeightForProgress(double progress) {
-  return collapsedWindowSize.height +
-      (expandedWindowSize.height - collapsedWindowSize.height) * progress;
-}
 
 List<_NotchSegment> _notchSegments(Size size) {
   final width = size.width;
@@ -86,14 +79,4 @@ List<Offset> notchOutline(Size size) {
     }
   }
   return points;
-}
-
-class NotchClipper extends CustomClipper<Path> {
-  const NotchClipper();
-
-  @override
-  Path getClip(Size size) => notchPath(size);
-
-  @override
-  bool shouldReclip(NotchClipper oldClipper) => false;
 }

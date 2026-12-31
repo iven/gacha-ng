@@ -1,7 +1,9 @@
 import 'dart:ui';
 
-const Size expandedWindowSize = Size(480, 360);
-const Size collapsedWindowSize = Size(480, 1);
+/// Size of the transparent top-centered panel: half the display width and
+/// height, matching DynamicNotchKit.
+Size panelSizeFor(Size displaySize) =>
+    Size(displaySize.width / 2, displaySize.height / 2);
 
 Rect topCenterBounds({required Size windowSize, required Rect displayBounds}) {
   // Align to the physical top edge (not work area) for a top-anchored panel.

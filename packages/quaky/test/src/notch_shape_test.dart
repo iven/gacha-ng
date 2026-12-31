@@ -49,15 +49,6 @@ void main() {
     expect(() => notchPath(const Size(480, 1)), returnsNormally);
   });
 
-  test(
-    'notchHeightForProgress interpolates between collapsed and expanded',
-    () {
-      expect(notchHeightForProgress(0), 1);
-      expect(notchHeightForProgress(0.5), 180.5);
-      expect(notchHeightForProgress(1), 360);
-    },
-  );
-
   test('notchOutline samples the notch contour into a closed polygon', () {
     const size = Size(480, 360);
     final points = notchOutline(size);

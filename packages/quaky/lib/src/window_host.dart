@@ -6,6 +6,7 @@ import 'package:nativeapi/nativeapi.dart' show DisplayManager;
 import 'package:window_manager/window_manager.dart';
 
 import 'hover_trigger.dart';
+import 'surface_geometry.dart';
 import 'window_bounds.dart';
 import 'window_input_region.dart';
 import 'window_shadow.dart';
@@ -32,6 +33,7 @@ class QuakyWindowHost {
   );
 
   late Window _window;
+  late SurfaceGeometry _geometry;
   Rect? _fixedBounds;
   WindowInputRegion? _inputRegion;
   WindowShadowController? _windowShadow;
@@ -57,6 +59,8 @@ class QuakyWindowHost {
 
   ValueListenable<NotchShadowStyle> get shadowStyle => _shadowStyle;
 
+  SurfaceGeometry get geometry => _geometry;
+
   void expand() => _switchTo(_WindowState.expanded);
 
   void collapse() => _switchTo(_WindowState.collapsed);
@@ -65,6 +69,10 @@ class QuakyWindowHost {
     final progress = _transition.animation.value;
     _inputRegion?.updateProgress(progress);
     _windowShadow?.updateProgress(progress);
+  }
+
+  void _handleGeometryChanged() {
+    _inputRegion?.updateGeometry();
   }
 
   void _handleHoveringChanged(bool hovering) {
@@ -97,12 +105,9 @@ class QuakyWindowHost {
       displaySize.width,
       displaySize.height,
     );
-    final maxSize = maxTransitionSize(
-      expanded: expandedWindowSize,
-      collapsed: collapsedWindowSize,
-    );
-    final fixedBounds = topCenterBounds(
-      windowSize: Size(maxSize.width, maxSize.height.ceilToDouble()),
+    final panelSize = panelSizeFor(displaySize);
+    final panelBounds = topCenterBounds(
+      windowSize: panelSize,
       displayBounds: displayBounds,
     );
 
@@ -114,10 +119,15 @@ class QuakyWindowHost {
         throw StateError('No current window found.');
       }
       _window = window;
-      _initializeWindow(fixedBounds);
-    } else if (fixedBounds != _fixedBounds) {
-      _fixedBounds = fixedBounds;
-      _applyBounds(fixedBounds);
+      _geometry = SurfaceGeometry(panelSize: panelSize);
+      _initializeWindow(panelBounds);
+      _geometry.addListener(_handleGeometryChanged);
+    } else {
+      _geometry.updatePanelSize(panelSize);
+      if (panelBounds != _fixedBounds) {
+        _fixedBounds = panelBounds;
+        _applyBounds(panelBounds);
+      }
     }
 
     if (target == _WindowState.expanded) {
@@ -161,7 +171,7 @@ class QuakyWindowHost {
     _fixedBounds = bounds;
     _applyBounds(bounds);
     _windowShadow = WindowShadowController(progress: 0, style: _shadowStyle);
-    _inputRegion = WindowInputRegion(_window, progress: 0);
+    _inputRegion = WindowInputRegion(_window, geometry: _geometry, progress: 0);
     _window.opacity = _initialOpacity;
     WidgetsFlutterBinding.ensureInitialized().waitUntilFirstFrameRasterized
         .then((_) {

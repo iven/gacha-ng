@@ -44,13 +44,8 @@ double _cubicPeak(Cubic curve) {
   return peak;
 }
 
-final double _expandPeak = _cubicPeak(expandCurve);
-
-/// Largest window size [expandCurve] can reach while animating between
-/// [collapsed] and [expanded].
-Size maxTransitionSize({required Size expanded, required Size collapsed}) {
-  return Size.lerp(collapsed, expanded, _expandPeak)!;
-}
+/// Highest value [expandCurve] reaches while animating (slightly above 1).
+final double expandPeak = _cubicPeak(expandCurve);
 
 /// Animates the expand and collapse transition.
 class WindowTransition {

@@ -1,8 +1,10 @@
-import 'dart:ui' show lerpDouble;
+import 'dart:math' as math;
+import 'dart:ui' show Canvas, Color, MaskFilter, BlurStyle, Size, lerpDouble;
 
 import 'package:flutter/widgets.dart';
 
 import 'host_ticker_provider.dart';
+import 'notch_shape.dart';
 
 const Duration _hoverDuration = Duration(milliseconds: 500);
 const Curve _hoverCurve = Curves.easeInOutQuad;
@@ -66,5 +68,43 @@ class WindowShadowController {
     if (style.value != next) {
       style.value = next;
     }
+  }
+}
+
+/// Gaussian sigma approximated by the shadow mask blur: three box-blur passes
+/// of radius ceil(blurRadius / 3).
+double shadowSigma(double blurRadius) {
+  final radius = (blurRadius / 3).ceil();
+  return math.sqrt(radius * (radius + 1));
+}
+
+/// How far the hover shadow can spread outside the notch outline: 3σ of the
+/// largest blur radius, rounded up.
+final double shadowReach = (3 * shadowSigma(20)).ceilToDouble();
+
+/// Paints the Flutter-drawn shadow around the notch outline.
+class NotchShadowPainter extends CustomPainter {
+  const NotchShadowPainter({required this.opacity, required this.blurRadius});
+
+  final double opacity;
+  final double blurRadius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      notchPath(size),
+      Paint()
+        ..color = Color.fromRGBO(0, 0, 0, opacity)
+        ..maskFilter = MaskFilter.blur(
+          BlurStyle.normal,
+          shadowSigma(blurRadius),
+        ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant NotchShadowPainter oldDelegate) {
+    return oldDelegate.opacity != opacity ||
+        oldDelegate.blurRadius != blurRadius;
   }
 }
