@@ -43,6 +43,7 @@ class QuakyWindowHost {
     blurRadius: 10,
   ));
   final ValueNotifier<bool> _pinned = ValueNotifier(false);
+  final ValueNotifier<bool> _keepCollapsed = ValueNotifier(false);
 
   late final HoverTrigger _hoverTrigger = HoverTrigger(
     onHover: expand,
@@ -63,14 +64,31 @@ class QuakyWindowHost {
 
   ValueListenable<bool> get pinned => _pinned;
 
+  ValueListenable<bool> get keepCollapsed => _keepCollapsed;
+
   SurfaceGeometry get geometry => _geometry;
 
-  void expand() => _switchTo(_WindowState.expanded);
+  void expand() {
+    if (_keepCollapsed.value) return;
+    _switchTo(_WindowState.expanded);
+  }
 
   void collapse() {
     _pinned.value = false;
-    _switchTo(_WindowState.collapsed);
+    _collapseWindow();
   }
+
+  void setKeepCollapsed(bool value) {
+    if (_keepCollapsed.value == value) return;
+    _keepCollapsed.value = value;
+    if (value) {
+      _collapseWindow();
+    } else if (_pinned.value || _hoverTrigger.isHovering) {
+      expand();
+    }
+  }
+
+  void _collapseWindow() => _switchTo(_WindowState.collapsed);
 
   void pin() {
     _pinned.value = true;

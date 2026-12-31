@@ -25,6 +25,7 @@ void main() {
     expect(find.byType(Scaffold), findsOneWidget);
     expect(find.text('Gacha'), findsOneWidget);
     expect(find.text('Pin'), findsNothing);
+    expect(find.text('Keep collapsed 5s'), findsNothing);
 
     final context = tester.element(find.byType(HomeView));
     expect(context.read<AppConfig>(), same(config));
@@ -42,6 +43,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Pin'), findsOneWidget);
+    expect(find.text('Keep collapsed 5s'), findsOneWidget);
 
     final context = tester.element(find.byType(HomeView));
     expect(context.read<QuakyWindowHost?>(), same(windowHost));
