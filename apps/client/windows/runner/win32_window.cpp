@@ -18,6 +18,15 @@ namespace {
 
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 
+// Posted to the top-level window when its client area changed, so the child
+// content is resized after the current message finishes. A single call can
+// resize the client area more than once (nativeapi's hidden title bar briefly
+// subtracts the frame borders before making the window frameless), and each
+// intermediate size would reach the Flutter engine's resize state machine; a
+// size it never renders a frame for stays pending and makes the engine reject
+// every later frame. See https://github.com/flutter/flutter/issues/198348.
+constexpr UINT kResizeChildMessage = WM_APP + 1;
+
 /// Registry key for app theme preference.
 ///
 /// A value of 0 indicates apps should use dark mode. A non-zero or missing
@@ -200,6 +209,11 @@ Win32Window::MessageHandler(HWND hwnd,
       return 0;
     }
     case WM_SIZE: {
+      PostMessage(hwnd, kResizeChildMessage, 0, 0);
+      return 0;
+    }
+
+    case kResizeChildMessage: {
       RECT rect = GetClientArea();
       if (child_content_ != nullptr) {
         // Size and position the child window.
