@@ -11,6 +11,11 @@ import 'window_input_region.dart';
 import 'window_shadow.dart';
 import 'window_transition.dart';
 
+// Hide the window's initial black surface until GTK paints Flutter's first
+// frame and the user first interacts with the notch. Non-zero alpha also keeps
+// the layered Windows window hit-testable for pointer events.
+const double _initialOpacity = 1 / 255;
+
 enum _WindowState { collapsed, expanded }
 
 class QuakyWindowHost {
@@ -63,6 +68,9 @@ class QuakyWindowHost {
   }
 
   void _handleHoveringChanged(bool hovering) {
+    if (hovering) {
+      _window.opacity = 1;
+    }
     _windowShadow?.setHovering(hovering);
   }
 
@@ -120,12 +128,7 @@ class QuakyWindowHost {
   }
 
   void _expand() {
-    final first = !_initialized;
     _window.isNonActivating = false;
-    if (first && !_window.isVisible) {
-      _window.show();
-    }
-    // X11 window managers may ignore keep-above before the window is mapped.
     _window.isAlwaysOnTop = true;
 
     _hoverTrigger.watchLeave();
@@ -135,14 +138,11 @@ class QuakyWindowHost {
   }
 
   void _collapse() {
-    final first = !_initialized;
     if (_window.isFocused) {
       _window.blur();
     }
     _window.isNonActivating = true;
-    if (first) {
-      _window.showInactive();
-    } else {
+    if (_initialized) {
       _transition.collapse();
     }
     _window.isAlwaysOnTop = true;
@@ -162,6 +162,16 @@ class QuakyWindowHost {
     _applyBounds(bounds);
     _windowShadow = WindowShadowController(progress: 0, style: _shadowStyle);
     _inputRegion = WindowInputRegion(_window, progress: 0);
+    _window.opacity = _initialOpacity;
+    WidgetsFlutterBinding.ensureInitialized().waitUntilFirstFrameRasterized
+        .then((_) {
+          _window.showInactive();
+          // The position requested while the window was hidden is not applied
+          // when it is mapped, so restore the bounds after showing it.
+          _applyBounds(_fixedBounds!);
+          // X11 window managers may ignore keep-above before the window is mapped.
+          _window.isAlwaysOnTop = true;
+        });
   }
 
   void _applyBounds(Rect bounds) {

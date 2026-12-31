@@ -64,22 +64,35 @@ class QuakySurface extends StatelessWidget {
           child: SizedBox(
             width: expandedWindowSize.width,
             height: height,
-            child: shadow.opacity <= 0
-                ? surface
-                : Stack(
-                    alignment: Alignment.topLeft,
-                    clipBehavior: Clip.none,
-                    fit: StackFit.expand,
-                    children: [
-                      CustomPaint(
-                        painter: _NotchShadowPainter(
-                          opacity: shadow.opacity,
-                          blurRadius: shadow.blurRadius,
-                        ),
-                      ),
-                      surface,
-                    ],
+            child: Stack(
+              alignment: Alignment.topLeft,
+              clipBehavior: Clip.none,
+              fit: StackFit.expand,
+              children: [
+                if (visible == 0)
+                  // The engine drops frames whose content is fully transparent,
+                  // leaving the Linux embedder without a frame of window size
+                  // to draw when the window is first shown.
+                  const Positioned(
+                    left: 0,
+                    top: 0,
+                    width: 1,
+                    height: 1,
+                    child: ColoredBox(color: Color(0x01000000)),
                   ),
+                if (shadow.opacity <= 0)
+                  surface
+                else ...[
+                  CustomPaint(
+                    painter: _NotchShadowPainter(
+                      opacity: shadow.opacity,
+                      blurRadius: shadow.blurRadius,
+                    ),
+                  ),
+                  surface,
+                ],
+              ],
+            ),
           ),
         );
       },
