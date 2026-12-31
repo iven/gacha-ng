@@ -80,11 +80,6 @@ double shadowSigma(double blurRadius) {
   return math.sqrt(radius * (radius + 1));
 }
 
-/// How far the hover shadow can spread outside the notch outline: 3σ of the
-/// largest blur radius, rounded up.
-final double shadowReach = (3 * shadowSigma(_maxHoverBlurRadius))
-    .ceilToDouble();
-
 /// Paints the Flutter-drawn shadow around the notch outline.
 void paintNotchShadow(
   Canvas canvas,

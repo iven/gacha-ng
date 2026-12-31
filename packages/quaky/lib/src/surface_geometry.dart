@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import 'notch_shape.dart';
-import 'window_shadow.dart';
-import 'window_transition.dart';
 
 /// Height of the collapsed card.
 const double collapsedHeight = 1;
@@ -58,20 +56,12 @@ class SurfaceGeometry extends ChangeNotifier {
     return (_panelSize.width - expandedShapeSize.width) / 2;
   }
 
-  /// Largest content size that keeps the card, its shadow and the expand
-  /// overshoot inside the panel horizontally and below.
+  /// Largest content size that fits inside the panel.
   Size get maxContentSize {
-    final width = math.max(
-      0.0,
-      _panelSize.width - notchContentPadding.horizontal - 2 * shadowReach,
+    return Size(
+      math.max(0.0, _panelSize.width - notchContentPadding.horizontal),
+      math.max(0.0, _panelSize.height - notchContentPadding.vertical),
     );
-    final height = math.max(
-      0.0,
-      collapsedHeight +
-          (_panelSize.height - shadowReach - collapsedHeight) / expandPeak -
-          notchContentPadding.vertical,
-    );
-    return Size(width, height);
   }
 
   /// Whether [panelPosition] (relative to the panel's top-left) is inside the

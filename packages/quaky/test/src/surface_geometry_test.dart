@@ -4,8 +4,6 @@ import 'package:flutter/widgets.dart' show EdgeInsets;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quaky/src/notch_shape.dart';
 import 'package:quaky/src/surface_geometry.dart';
-import 'package:quaky/src/window_shadow.dart';
-import 'package:quaky/src/window_transition.dart';
 
 void main() {
   const panel = Size(960, 540);
@@ -35,8 +33,8 @@ void main() {
     );
     expect(geometry.shapeSizeAt(1), const Size(540, 315));
     expect(
-      geometry.shapeSizeAt(expandPeak).height,
-      closeTo(collapsedHeight + (315 - collapsedHeight) * expandPeak, 1e-9),
+      geometry.shapeSizeAt(1.04).height,
+      closeTo(collapsedHeight + (315 - collapsedHeight) * 1.04, 1e-9),
     );
   });
 
@@ -61,34 +59,10 @@ void main() {
     expect(geometry.shapeContains(const Offset(480, 10), 1), isFalse);
   });
 
-  test('max content size reserves padding, shadow and expand overshoot', () {
+  test('max content size subtracts the notch padding', () {
     final geometry = SurfaceGeometry(panelSize: panel);
-    final maxContent = geometry.maxContentSize;
 
-    expect(shadowReach, 23);
-    expect(maxContent.width, panel.width - 60 - 2 * shadowReach);
-    expect(
-      maxContent.height,
-      closeTo(
-        collapsedHeight +
-            (panel.height - shadowReach - collapsedHeight) / expandPeak -
-            notchContentPadding.vertical,
-        1e-9,
-      ),
-    );
-
-    final maxGeometry = SurfaceGeometry(
-      panelSize: panel,
-      contentSize: maxContent,
-    );
-    final peak = maxGeometry.shapeSizeAt(expandPeak);
-    expect(peak.width + 2 * shadowReach, lessThanOrEqualTo(panel.width));
-    expect(peak.height + shadowReach, lessThanOrEqualTo(panel.height));
-    expect(maxGeometry.horizontalOffset - shadowReach, greaterThanOrEqualTo(0));
-    expect(
-      maxGeometry.horizontalOffset + peak.width + shadowReach,
-      lessThanOrEqualTo(panel.width),
-    );
+    expect(geometry.maxContentSize, const Size(900, 525));
   });
 
   test('shapeContains covers only the centered card shape', () {

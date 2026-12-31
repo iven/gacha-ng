@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quaky/src/window_shadow.dart';
-import 'package:quaky/src/window_transition.dart';
 
 void main() {
   test('matches DynamicNotchKit shadow values at each state', () {
@@ -23,13 +22,11 @@ void main() {
   });
 
   test('clamps progress when the expand curve overshoots', () {
-    expect(expandPeak, greaterThan(1));
-    expect(notchShadow(progress: expandPeak, hoverAmount: 0).opacity, 0.5);
+    expect(notchShadow(progress: 1.04, hoverAmount: 0).opacity, 0.5);
   });
 
-  test('computes the shadow reach from the largest hover blur', () {
+  test('computes the shadow sigma from the blur radius', () {
     expect(shadowSigma(20), closeTo(7.4833, 0.0001));
-    expect(shadowReach, 23);
   });
 
   test('interpolates opacity and blur radius with progress and hover', () {
