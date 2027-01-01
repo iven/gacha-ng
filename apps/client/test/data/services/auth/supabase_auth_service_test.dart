@@ -400,6 +400,47 @@ void main() {
     });
   });
 
+  group('sign out', () {
+    test('clears signed in state, stored session and logs out', () async {
+      final token = _accessToken(expiresIn: const Duration(hours: 1));
+      final stored = jsonEncode(_sessionJson(accessToken: token));
+      final harness = await _createHarness(
+        storedValues: {'auth.session': stored},
+      );
+      final notifications = _NotificationRecorder(harness.service);
+      addTearDown(notifications.dispose);
+      expect(harness.service.isSignedIn, isTrue);
+
+      await harness.service.signOut();
+
+      expect(harness.service.isSignedIn, isFalse);
+      expect(harness.client.currentSession, isNull);
+      expect(harness.store.values.containsKey('auth.session'), isFalse);
+      expect(harness.store.deletedKeys, contains('auth.session'));
+      expect(harness.backend.logoutRequests, 1);
+      expect(notifications.values, [false]);
+    });
+
+    test('clears the local session when the logout request fails', () async {
+      final token = _accessToken(expiresIn: const Duration(hours: 1));
+      final stored = jsonEncode(_sessionJson(accessToken: token));
+      final backend = _TestBackend(
+        logoutError: http.ClientException('offline'),
+      );
+      final harness = await _createHarness(
+        backend: backend,
+        storedValues: {'auth.session': stored},
+      );
+
+      await harness.service.signOut();
+
+      expect(harness.service.isSignedIn, isFalse);
+      expect(harness.client.currentSession, isNull);
+      expect(harness.store.values.containsKey('auth.session'), isFalse);
+      expect(backend.logoutRequests, 1);
+    });
+  });
+
   group('auth state changes', () {
     test(
       'clears signed in state and stored session when refresh token is invalid',

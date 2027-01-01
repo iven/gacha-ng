@@ -102,6 +102,17 @@ class SupabaseAuthService extends ChangeNotifier implements AuthService {
   }
 
   @override
+  Future<void> signOut() async {
+    try {
+      await _client.signOut();
+    } catch (error) {
+      _logger.warning('Sign out request failed: ${_describeError(error)}');
+    }
+    _setSignedIn(false);
+    await _sessionStorage.removeSession();
+  }
+
+  @override
   void cancelSignIn() {
     final cancellation = _signInCancellation;
     if (cancellation != null && !cancellation.isCompleted) {

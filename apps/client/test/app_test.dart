@@ -130,6 +130,23 @@ void main() {
     expect(tester.widget<Slider>(find.byType(Slider)).value, 4);
   });
 
+  testWidgets('signs out from home and returns to login', (tester) async {
+    final authService = FakeAuthService(true);
+    addTearDown(authService.dispose);
+
+    await tester.pumpWidget(createApp(authService: authService));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeView), findsOneWidget);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+
+    expect(authService.signOutCalls, 1);
+    expect(authService.isSignedIn, isFalse);
+    expect(find.byType(LoginView), findsOneWidget);
+    expect(find.byType(HomeView), findsNothing);
+  });
+
   testWidgets('shows login page when signed out at startup', (tester) async {
     final authService = FakeAuthService();
     addTearDown(authService.dispose);

@@ -7,6 +7,7 @@ class FakeAuthService extends ChangeNotifier implements AuthService {
   FakeAuthService([this._signedIn = false]);
 
   final List<SignInProvider> calls = [];
+  int signOutCalls = 0;
   int cancelCalls = 0;
   Future<void>? nextSignIn;
   Object? nextSignInError;
@@ -40,6 +41,12 @@ class FakeAuthService extends ChangeNotifier implements AuthService {
     } finally {
       _activeSignInCancellation = null;
     }
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOutCalls++;
+    setSignedIn(false);
   }
 
   @override
