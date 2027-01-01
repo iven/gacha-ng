@@ -33,12 +33,19 @@ final class OAuthCallbackTimeout extends OAuthCallbackResult {
   const OAuthCallbackTimeout();
 }
 
+final class OAuthCallbackCancelled extends OAuthCallbackResult {
+  const OAuthCallbackCancelled();
+}
+
 class OAuthLoopbackFlow {
   OAuthLoopbackFlow({
     OAuthBrowserLauncher? launcher,
     this.callbackTimeout = defaultCallbackTimeout,
   }) : _launcher = launcher ?? _launchExternalBrowser;
 
+  /// Fallback limit for an abandoned browser wait. Users can cancel earlier;
+  /// this bounds a listener whose app lost control of the flow. VS Code and
+  /// several loopback OAuth implementations use the same five-minute default.
   static const defaultCallbackTimeout = Duration(minutes: 5);
 
   static const _callbackPath = '/callback';
@@ -59,6 +66,7 @@ class OAuthLoopbackFlow {
 
   Future<OAuthCallbackResult> run({
     required Future<String> Function(Uri callbackUri) buildAuthorizationUrl,
+    Future<void>? cancelSignal,
   }) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final callbackUri = Uri(
@@ -69,6 +77,32 @@ class OAuthLoopbackFlow {
     );
     final completer = Completer<OAuthCallbackResult>();
     var callbackAccepted = false;
+
+    void complete(OAuthCallbackResult result) {
+      if (!completer.isCompleted) {
+        completer.complete(result);
+      }
+    }
+
+    void cancel() {
+      if (callbackAccepted) {
+        return;
+      }
+      callbackAccepted = true;
+      complete(const OAuthCallbackCancelled());
+    }
+
+    final signal = cancelSignal;
+    if (signal != null) {
+      unawaited(signal.then((_) => cancel()));
+    }
+
+    Future<T?> unlessSettled<T>(Future<T> operation) {
+      return Future.any<T?>([
+        operation,
+        completer.future.then<T?>((_) => null),
+      ]);
+    }
 
     server.listen((request) async {
       if (callbackAccepted ||
@@ -117,25 +151,49 @@ class OAuthLoopbackFlow {
         body: body,
         contentType: 'text/html; charset=utf-8',
       );
-      completer.complete(result);
+      complete(result);
     });
 
     try {
-      final authorizationUrl = await buildAuthorizationUrl(callbackUri);
-      final bool launched;
+      final String? authorizationUrl;
       try {
-        launched = await _launcher(Uri.parse(authorizationUrl));
+        authorizationUrl = await unlessSettled(
+          buildAuthorizationUrl(callbackUri),
+        );
+      } catch (error, stackTrace) {
+        if (completer.isCompleted) {
+          return await completer.future;
+        }
+        Error.throwWithStackTrace(error, stackTrace);
+      }
+      if (authorizationUrl == null) {
+        return await completer.future;
+      }
+
+      final bool? launched;
+      try {
+        launched = await unlessSettled(_launcher(Uri.parse(authorizationUrl)));
       } on OAuthBrowserLaunchException {
+        if (completer.isCompleted) {
+          return await completer.future;
+        }
         rethrow;
       } catch (error, stackTrace) {
+        if (completer.isCompleted) {
+          return await completer.future;
+        }
         Error.throwWithStackTrace(
           const OAuthBrowserLaunchException(),
           stackTrace,
         );
       }
+      if (launched == null) {
+        return await completer.future;
+      }
       if (!launched) {
         throw const OAuthBrowserLaunchException();
       }
+
       return await completer.future.timeout(
         callbackTimeout,
         onTimeout: () => const OAuthCallbackTimeout(),

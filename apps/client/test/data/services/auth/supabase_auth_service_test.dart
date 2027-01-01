@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -257,6 +258,77 @@ void main() {
       expect(harness.service.isSignedIn, isFalse);
       expect(harness.store.sessionWrites(), 0);
     });
+
+    test(
+      'cancels a pending sign in without failing or exchanging the session',
+      () async {
+        final launched = Completer<void>();
+        Uri? callbackUri;
+        final backend = _TestBackend();
+        final harness = await _createHarness(
+          backend: backend,
+          launcher: (authorizationUri) async {
+            callbackUri = Uri.parse(
+              authorizationUri.queryParameters['redirect_to']!,
+            );
+            launched.complete();
+            return true;
+          },
+        );
+        final notifications = _NotificationRecorder(harness.service);
+        addTearDown(notifications.dispose);
+
+        final signIn = harness.service.signIn(SignInProvider.google);
+        await launched.future.timeout(const Duration(seconds: 2));
+        harness.service.cancelSignIn();
+        await signIn.timeout(const Duration(seconds: 2));
+
+        expect(harness.service.isSignedIn, isFalse);
+        expect(backend.tokenRequests, 0);
+        expect(harness.store.sessionWrites(), 0);
+        expect(notifications.values, isEmpty);
+        await _expectPortReleased(callbackUri!.port);
+      },
+    );
+
+    test(
+      'ignores cancel when idle and allows signing in again after cancel',
+      () async {
+        final firstLaunched = Completer<void>();
+        var launcherCalls = 0;
+        final backend = _TestBackend();
+        final harness = await _createHarness(
+          backend: backend,
+          launcher: (authorizationUri) async {
+            launcherCalls++;
+            if (launcherCalls == 1) {
+              firstLaunched.complete();
+              return true;
+            }
+            final redirectTo = Uri.parse(
+              authorizationUri.queryParameters['redirect_to']!,
+            );
+            final response = await http.get(
+              redirectTo.replace(queryParameters: {'code': 'retry-code'}),
+            );
+            return response.statusCode == 200;
+          },
+        );
+
+        harness.service.cancelSignIn();
+        final firstSignIn = harness.service.signIn(SignInProvider.google);
+        await firstLaunched.future.timeout(const Duration(seconds: 2));
+        harness.service.cancelSignIn();
+        await firstSignIn.timeout(const Duration(seconds: 2));
+        expect(harness.service.isSignedIn, isFalse);
+
+        await harness.service.signIn(SignInProvider.github);
+
+        expect(harness.service.isSignedIn, isTrue);
+        expect(backend.tokenRequests, 1);
+        expect(harness.store.sessionWrites(), 1);
+      },
+    );
 
     test('maps launcher failure to browserLaunchFailed', () async {
       final returnsFalse = await _createHarness(launcher: (_) async => false);
@@ -611,6 +683,11 @@ Future<void> _waitUntil(bool Function() condition) async {
     await Future<void>.delayed(const Duration(milliseconds: 5));
   }
   fail('Condition was not met');
+}
+
+Future<void> _expectPortReleased(int port) async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+  await server.close(force: true);
 }
 
 OAuthBrowserLauncher _codeLauncher({

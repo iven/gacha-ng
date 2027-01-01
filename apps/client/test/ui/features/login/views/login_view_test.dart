@@ -74,6 +74,53 @@ void main() {
     );
   });
 
+  testWidgets(
+    'shows Cancel while signing in and cancelling restores both buttons',
+    (tester) async {
+      tester.view.physicalSize = const Size(480, 360);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final gate = Completer<void>();
+      final auth = FakeAuthService()..nextSignIn = gate.future;
+      await tester.pumpWidget(_wrap(auth));
+
+      expect(find.text('Cancel'), findsNothing);
+      await tester.tap(find.text('Continue with Google'));
+      await tester.pump();
+
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      expect(auth.cancelCalls, 1);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cancel'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Continue with Google'),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Continue with GitHub'),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      expect(tester.takeException(), isNull);
+      expect(auth.calls, [SignInProvider.google]);
+      gate.complete();
+    },
+  );
+
   testWidgets('shows an AuthFailure message and allows retry', (tester) async {
     final auth = FakeAuthService()
       ..nextSignInError = const AuthFailure(

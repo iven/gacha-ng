@@ -29,7 +29,7 @@ class SupabaseAuthService extends ChangeNotifier implements AuthService {
 
   StreamSubscription<AuthState>? _subscription;
   bool _isSignedIn = false;
-  bool _isSigningIn = false;
+  Completer<void>? _signInCancellation;
 
   static Future<SupabaseAuthService> restore({
     required GoTrueClient client,
@@ -47,7 +47,8 @@ class SupabaseAuthService extends ChangeNotifier implements AuthService {
 
   @override
   Future<void> signIn(SignInProvider signInProvider) async {
-    _isSigningIn = true;
+    final cancellation = Completer<void>();
+    _signInCancellation = cancellation;
     try {
       final OAuthCallbackResult result;
       try {
@@ -59,6 +60,7 @@ class SupabaseAuthService extends ChangeNotifier implements AuthService {
             );
             return response.url;
           },
+          cancelSignal: cancellation.future,
         );
       } on SecureStorageException catch (error) {
         _failSignIn(
@@ -81,6 +83,8 @@ class SupabaseAuthService extends ChangeNotifier implements AuthService {
       }
 
       switch (result) {
+        case OAuthCallbackCancelled():
+          return;
         case OAuthCallbackError(:final errorCode):
           _failSignIn(
             AuthFailureKind.providerError,
@@ -93,7 +97,17 @@ class SupabaseAuthService extends ChangeNotifier implements AuthService {
           await _exchangeAndPersist(callbackUri);
       }
     } finally {
-      _isSigningIn = false;
+      if (identical(_signInCancellation, cancellation)) {
+        _signInCancellation = null;
+      }
+    }
+  }
+
+  @override
+  void cancelSignIn() {
+    final cancellation = _signInCancellation;
+    if (cancellation != null && !cancellation.isCompleted) {
+      cancellation.complete();
     }
   }
 
@@ -159,7 +173,7 @@ class SupabaseAuthService extends ChangeNotifier implements AuthService {
       unawaited(_sessionStorage.removeSession());
       return;
     }
-    if (_isSigningIn) {
+    if (_signInCancellation != null) {
       return;
     }
     _setSignedIn(_client.currentSession != null);

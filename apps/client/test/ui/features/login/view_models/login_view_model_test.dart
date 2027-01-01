@@ -14,6 +14,8 @@ void main() {
 
     expect(viewModel.signingInProvider, isNull);
     expect(viewModel.errorMessage, isNull);
+    viewModel.cancelSignIn();
+    expect(auth.cancelCalls, 0);
   });
 
   test('tracks the active provider and clears loading on success', () async {
@@ -63,6 +65,24 @@ void main() {
     gate.complete();
     await retry;
     expect(viewModel.errorMessage, isNull);
+  });
+
+  test('cancels a pending sign in and clears loading without error', () async {
+    final gate = Completer<void>();
+    final auth = FakeAuthService()..nextSignIn = gate.future;
+    final viewModel = LoginViewModel(auth);
+    addTearDown(viewModel.dispose);
+
+    final signIn = viewModel.signIn(SignInProvider.google);
+    expect(viewModel.signingInProvider, SignInProvider.google);
+
+    viewModel.cancelSignIn();
+    expect(auth.cancelCalls, 1);
+
+    await signIn;
+    expect(viewModel.signingInProvider, isNull);
+    expect(viewModel.errorMessage, isNull);
+    gate.complete();
   });
 
   test('does not update state after dispose', () async {

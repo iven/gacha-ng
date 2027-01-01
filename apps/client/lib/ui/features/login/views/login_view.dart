@@ -43,6 +43,14 @@ class LoginView extends StatelessWidget {
                         signingInProvider: signingInProvider,
                         onPressed: viewModel.signIn,
                       ),
+                      if (signingInProvider != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: TextButton(
+                            onPressed: viewModel.cancelSignIn,
+                            child: const Text('Cancel'),
+                          ),
+                        ),
                       if (errorMessage != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 16),

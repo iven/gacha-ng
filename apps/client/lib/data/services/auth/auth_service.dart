@@ -24,4 +24,6 @@ abstract interface class AuthService implements Listenable {
   bool get isSignedIn;
 
   Future<void> signIn(SignInProvider signInProvider);
+
+  void cancelSignIn();
 }
