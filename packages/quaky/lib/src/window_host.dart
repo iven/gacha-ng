@@ -19,8 +19,6 @@ import 'window_shadow.dart';
 // pass-through instead.
 const double _initialOpacity = 1 / 255;
 
-enum _WindowState { collapsed, expanded }
-
 class QuakyWindowHost {
   factory QuakyWindowHost() => _instance;
 
@@ -99,7 +97,7 @@ class QuakyWindowHost {
       return;
     }
     _focusWhenTransitionCompletes = takeFocus;
-    _switchTo(_WindowState.expanded, reason);
+    _switchTo(true, reason);
   }
 
   void collapse() {
@@ -129,7 +127,7 @@ class QuakyWindowHost {
   }
 
   void _collapseWindow(QuakyTransitionReason reason) =>
-      _switchTo(_WindowState.collapsed, reason);
+      _switchTo(false, reason);
 
   void pin() {
     _pinned.value = true;
@@ -186,14 +184,13 @@ class QuakyWindowHost {
     }
   }
 
-  void _switchTo(_WindowState target, QuakyTransitionReason reason) {
+  void _switchTo(bool expanded, QuakyTransitionReason reason) {
     if (!isSupported) {
       throw UnsupportedError(
         'QuakyWindowHost is supported only on Linux and Windows.',
       );
     }
-    if (_initialized &&
-        _lifecycle.isExpanded == (target == _WindowState.expanded)) {
+    if (_initialized && _lifecycle.isExpanded == expanded) {
       return;
     }
 
@@ -235,7 +232,7 @@ class QuakyWindowHost {
       }
     }
 
-    if (target == _WindowState.expanded) {
+    if (expanded) {
       _expand(reason);
     } else {
       _collapse(reason);
