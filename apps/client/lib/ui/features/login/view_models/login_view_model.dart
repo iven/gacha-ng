@@ -36,7 +36,7 @@ class LoginViewModel extends ChangeNotifier {
   }
 
   void cancelSignIn() {
-    if (_disposed || _signingInProvider == null) {
+    if (_disposed) {
       return;
     }
     _authService.cancelSignIn();

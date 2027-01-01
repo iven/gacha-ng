@@ -76,20 +76,16 @@ class OAuthLoopbackFlow {
       path: _callbackPath,
     );
     final completer = Completer<OAuthCallbackResult>();
+    final cancellation = Completer<void>();
     var callbackAccepted = false;
-
-    void complete(OAuthCallbackResult result) {
-      if (!completer.isCompleted) {
-        completer.complete(result);
-      }
-    }
 
     void cancel() {
       if (callbackAccepted) {
         return;
       }
       callbackAccepted = true;
-      complete(const OAuthCallbackCancelled());
+      cancellation.complete();
+      completer.complete(const OAuthCallbackCancelled());
     }
 
     final signal = cancelSignal;
@@ -97,10 +93,10 @@ class OAuthLoopbackFlow {
       unawaited(signal.then((_) => cancel()));
     }
 
-    Future<T?> unlessSettled<T>(Future<T> operation) {
+    Future<T?> unlessCancelled<T>(Future<T> operation) {
       return Future.any<T?>([
         operation,
-        completer.future.then<T?>((_) => null),
+        cancellation.future.then<T?>((_) => null),
       ]);
     }
 
@@ -151,13 +147,13 @@ class OAuthLoopbackFlow {
         body: body,
         contentType: 'text/html; charset=utf-8',
       );
-      complete(result);
+      completer.complete(result);
     });
 
     try {
       final String? authorizationUrl;
       try {
-        authorizationUrl = await unlessSettled(
+        authorizationUrl = await unlessCancelled(
           buildAuthorizationUrl(callbackUri),
         );
       } catch (error, stackTrace) {
@@ -172,7 +168,9 @@ class OAuthLoopbackFlow {
 
       final bool? launched;
       try {
-        launched = await unlessSettled(_launcher(Uri.parse(authorizationUrl)));
+        launched = await unlessCancelled(
+          _launcher(Uri.parse(authorizationUrl)),
+        );
       } on OAuthBrowserLaunchException {
         if (completer.isCompleted) {
           return await completer.future;
@@ -191,6 +189,9 @@ class OAuthLoopbackFlow {
         return await completer.future;
       }
       if (!launched) {
+        if (completer.isCompleted) {
+          return await completer.future;
+        }
         throw const OAuthBrowserLaunchException();
       }
 

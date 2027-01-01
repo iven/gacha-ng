@@ -97,9 +97,7 @@ class SupabaseAuthService extends ChangeNotifier implements AuthService {
           await _exchangeAndPersist(callbackUri);
       }
     } finally {
-      if (identical(_signInCancellation, cancellation)) {
-        _signInCancellation = null;
-      }
+      _signInCancellation = null;
     }
   }
 

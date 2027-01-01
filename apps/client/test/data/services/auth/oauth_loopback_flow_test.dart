@@ -227,6 +227,51 @@ void main() {
     expect((result as OAuthCallbackCode).code, 'accepted-code');
   });
 
+  test('keeps an accepted callback result when the launcher fails afterwards', () async {
+    late Uri callbackUri;
+    final returnsFalse = OAuthLoopbackFlow(
+      launcher: (uri) async {
+        final redirectTo = Uri.parse(uri.queryParameters['redirect_to']!);
+        final response = await http.get(
+          redirectTo.replace(queryParameters: {'code': 'accepted-code'}),
+        );
+        expect(response.statusCode, 200);
+        return false;
+      },
+    );
+
+    final falseResult = await returnsFalse.run(
+      buildAuthorizationUrl: (uri) async {
+        callbackUri = uri;
+        return 'https://auth.example.test/authorize?redirect_to=${Uri.encodeQueryComponent(uri.toString())}';
+      },
+    );
+    expect(falseResult, isA<OAuthCallbackCode>());
+    expect((falseResult as OAuthCallbackCode).code, 'accepted-code');
+    await _expectPortReleased(callbackUri.port);
+
+    final throwsError = OAuthLoopbackFlow(
+      launcher: (uri) async {
+        final redirectTo = Uri.parse(uri.queryParameters['redirect_to']!);
+        final response = await http.get(
+          redirectTo.replace(queryParameters: {'code': 'throwing-code'}),
+        );
+        expect(response.statusCode, 200);
+        throw StateError('late launch failure');
+      },
+    );
+
+    final errorResult = await throwsError.run(
+      buildAuthorizationUrl: (uri) async {
+        callbackUri = uri;
+        return 'https://auth.example.test/authorize?redirect_to=${Uri.encodeQueryComponent(uri.toString())}';
+      },
+    );
+    expect(errorResult, isA<OAuthCallbackCode>());
+    expect((errorResult as OAuthCallbackCode).code, 'throwing-code');
+    await _expectPortReleased(callbackUri.port);
+  });
+
   test('closes the server when buildAuthorizationUrl throws', () async {
     late Uri callbackUri;
     final flow = OAuthLoopbackFlow(
@@ -316,36 +361,34 @@ void main() {
     expect((result as OAuthCallbackCode).code, 'final-code');
   });
 
-  test('completes only once and rejects a later callback after the first', () async {
+  test('completes only once when a second valid callback arrives', () async {
     late Uri callbackUri;
-    final launched = Completer<void>();
+    http.Response? secondResponse;
     final flow = OAuthLoopbackFlow(
-      launcher: (_) async {
-        launched.complete();
+      launcher: (uri) async {
+        final redirectTo = Uri.parse(uri.queryParameters['redirect_to']!);
+        final first = await http.get(
+          redirectTo.replace(queryParameters: {'code': 'first-code'}),
+        );
+        expect(first.statusCode, 200);
+        secondResponse = await http.get(
+          redirectTo.replace(queryParameters: {'code': 'second-code'}),
+        );
         return true;
       },
     );
 
-    final resultFuture = flow.run(
+    final result = await flow.run(
       buildAuthorizationUrl: (uri) async {
         callbackUri = uri;
         return 'https://auth.example.test/authorize?redirect_to=${Uri.encodeQueryComponent(uri.toString())}';
       },
     );
-    await launched.future.timeout(const Duration(seconds: 2));
-
-    final firstResponse = await http.get(
-      callbackUri.replace(queryParameters: {'code': 'first-code'}),
-    );
-    expect(firstResponse.statusCode, 200);
-    final result = await resultFuture.timeout(const Duration(seconds: 2));
 
     expect(result, isA<OAuthCallbackCode>());
     expect((result as OAuthCallbackCode).code, 'first-code');
-    await expectLater(
-      http.get(callbackUri.replace(queryParameters: {'code': 'second-code'})),
-      throwsA(anyOf(isA<SocketException>(), isA<http.ClientException>())),
-    );
+    expect(secondResponse!.statusCode, 404);
+    await _expectPortReleased(callbackUri.port);
   });
 }
 

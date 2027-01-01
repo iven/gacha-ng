@@ -14,8 +14,6 @@ void main() {
 
     expect(viewModel.signingInProvider, isNull);
     expect(viewModel.errorMessage, isNull);
-    viewModel.cancelSignIn();
-    expect(auth.cancelCalls, 0);
   });
 
   test('tracks the active provider and clears loading on success', () async {

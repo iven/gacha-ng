@@ -38,9 +38,7 @@ class FakeAuthService extends ChangeNotifier implements AuthService {
     try {
       await Future.any([future, cancellation.future]);
     } finally {
-      if (identical(_activeSignInCancellation, cancellation)) {
-        _activeSignInCancellation = null;
-      }
+      _activeSignInCancellation = null;
     }
   }
 
