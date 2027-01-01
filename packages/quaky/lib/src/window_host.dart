@@ -25,6 +25,7 @@ class QuakyWindowHost {
 
   QuakyWindowHost._() {
     _transition.animation.addListener(_handleAnimationChanged);
+    _pinned.addListener(_handlePinnedChanged);
   }
 
   static final QuakyWindowHost _instance = QuakyWindowHost._();
@@ -68,6 +69,9 @@ class QuakyWindowHost {
   ValueListenable<bool> get keepCollapsed => _keepCollapsed;
 
   Duration get autoCollapseDelay => _hoverTrigger.autoCollapseDelay;
+
+  Animation<double> get autoCollapseRemaining =>
+      _hoverTrigger.autoCollapseRemaining;
 
   SurfaceGeometry get geometry => _geometry;
 
@@ -137,6 +141,10 @@ class QuakyWindowHost {
   void _handleLeave() {
     if (_pinned.value) return;
     collapse();
+  }
+
+  void _handlePinnedChanged() {
+    _hoverTrigger.autoCollapseEnabled = !_pinned.value;
   }
 
   void _handleTransitionCompleted() {

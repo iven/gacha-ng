@@ -29,6 +29,7 @@ void main() {
     expect(find.text('Expand without focus 3s'), findsNothing);
     expect(find.byType(Slider), findsNothing);
     expect(find.text('Auto collapse: 1s'), findsNothing);
+    expect(find.byKey(const Key('auto-collapse-progress')), findsNothing);
 
     final context = tester.element(find.byType(HomeView));
     expect(context.read<AppConfig>(), same(config));
@@ -50,6 +51,7 @@ void main() {
     expect(find.text('Expand without focus 3s'), findsOneWidget);
     expect(find.text('Auto collapse: 1s'), findsOneWidget);
     expect(find.byType(Slider), findsOneWidget);
+    expect(find.byKey(const Key('auto-collapse-progress')), findsOneWidget);
 
     final context = tester.element(find.byType(HomeView));
     expect(context.read<QuakyWindowHost?>(), same(windowHost));

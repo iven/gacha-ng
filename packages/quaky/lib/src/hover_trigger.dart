@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
+import 'host_ticker_provider.dart';
+
 const Duration _dwellDuration = Duration(milliseconds: 250);
 
 enum _HoverMode { hover, leave }
@@ -34,23 +36,46 @@ class HoverTrigger {
   /// Delay between the pointer leaving and the auto-collapse callback firing.
   Duration autoCollapseDelay;
 
+  /// Remaining fraction of the auto-collapse countdown, from 1 to 0. Stays at
+  /// 1 while no countdown is running.
+  late final Animation<double> autoCollapseRemaining = ReverseAnimation(
+    _countdown,
+  );
+
   _HoverMode? _mode;
   Timer? _timer;
   bool _hovering = false;
+  bool _autoCollapseEnabled = true;
+
+  late final AnimationController _countdown = AnimationController(
+    vsync: const HostTickerProvider(),
+  )..addStatusListener(_handleCountdownStatus);
+
+  /// Whether leaving the window starts the auto-collapse countdown. Turning
+  /// this off cancels a running countdown.
+  bool get autoCollapseEnabled => _autoCollapseEnabled;
+
+  set autoCollapseEnabled(bool value) {
+    if (_autoCollapseEnabled == value) return;
+    _autoCollapseEnabled = value;
+    if (!value) {
+      _cancelCountdown();
+    }
+  }
 
   void watchHover() {
     _mode = _HoverMode.hover;
-    _cancelTimer();
+    _cancelCountdown();
   }
 
   void watchLeave() {
     _mode = _HoverMode.leave;
-    _cancelTimer();
+    _cancelCountdown();
   }
 
   void disable() {
     _mode = null;
-    _cancelTimer();
+    _cancelCountdown();
     _setHovering(false);
   }
 
@@ -61,7 +86,7 @@ class HoverTrigger {
   /// is already outside.
   void scheduleLeave() {
     if (_mode != _HoverMode.leave) return;
-    _cancelTimer();
+    _cancelCountdown();
     _scheduleCollapse();
   }
 
@@ -77,7 +102,7 @@ class HoverTrigger {
         if (mode == _HoverMode.hover) {
           _timer ??= Timer(_dwellDuration, _handleHoverElapsed);
         } else {
-          _cancelTimer();
+          _cancelCountdown();
         }
       } else {
         _handleLeave();
@@ -94,10 +119,17 @@ class HoverTrigger {
   }
 
   void _scheduleCollapse() {
-    if (_mode == _HoverMode.leave) {
-      _timer ??= Timer(autoCollapseDelay, _handleLeaveElapsed);
-    } else {
+    if (_mode != _HoverMode.leave) {
       _cancelTimer();
+      return;
+    }
+    if (!_autoCollapseEnabled) return;
+    if (_timer != null || _countdown.isAnimating) return;
+    if (autoCollapseDelay == Duration.zero) {
+      _timer = Timer(Duration.zero, _finishCollapse);
+    } else {
+      _countdown.duration = autoCollapseDelay;
+      _countdown.forward(from: 0);
     }
   }
 
@@ -106,9 +138,22 @@ class HoverTrigger {
     onHover();
   }
 
-  void _handleLeaveElapsed() {
+  void _handleCountdownStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      _finishCollapse();
+    }
+  }
+
+  void _finishCollapse() {
     _timer = null;
     onLeave();
+  }
+
+  void _cancelCountdown() {
+    _cancelTimer();
+    if (_countdown.value == 0 && !_countdown.isAnimating) return;
+    _countdown.stop();
+    _countdown.reset();
   }
 
   void _cancelTimer() {
