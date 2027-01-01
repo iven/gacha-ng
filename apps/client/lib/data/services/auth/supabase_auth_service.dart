@@ -108,8 +108,6 @@ class SupabaseAuthService extends ChangeNotifier implements AuthService {
     } catch (error) {
       _logger.warning('Sign out request failed: ${_describeError(error)}');
     }
-    _setSignedIn(false);
-    await _sessionStorage.removeSession();
   }
 
   @override
