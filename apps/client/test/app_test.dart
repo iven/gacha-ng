@@ -11,6 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:quaky/quaky.dart';
 
+import 'ui/features/login/fake_auth_service.dart';
+
 void main() {
   final config = AppConfig(
     apiBaseUrl: 'https://api.example.test',
@@ -41,7 +43,7 @@ void main() {
   testWidgets('renders home view through router and provides dependencies', (
     tester,
   ) async {
-    final authService = _FakeAuthService(true);
+    final authService = FakeAuthService(true);
     addTearDown(authService.dispose);
     final localStorage = createLocalStorage();
 
@@ -71,7 +73,7 @@ void main() {
   testWidgets('shows pin button when a window host is provided', (
     tester,
   ) async {
-    final authService = _FakeAuthService(true);
+    final authService = FakeAuthService(true);
     addTearDown(authService.dispose);
     final windowHost = QuakyWindowHost();
 
@@ -94,7 +96,7 @@ void main() {
   testWidgets('updates the auto-collapse delay from the slider', (
     tester,
   ) async {
-    final authService = _FakeAuthService(true);
+    final authService = FakeAuthService(true);
     addTearDown(authService.dispose);
     final windowHost = QuakyWindowHost();
 
@@ -114,7 +116,7 @@ void main() {
   testWidgets('initializes the slider from the host auto-collapse delay', (
     tester,
   ) async {
-    final authService = _FakeAuthService(true);
+    final authService = FakeAuthService(true);
     addTearDown(authService.dispose);
     final windowHost = QuakyWindowHost()
       ..setAutoCollapseDelay(const Duration(seconds: 4));
@@ -129,7 +131,7 @@ void main() {
   });
 
   testWidgets('shows login page when signed out at startup', (tester) async {
-    final authService = _FakeAuthService();
+    final authService = FakeAuthService();
     addTearDown(authService.dispose);
 
     await tester.pumpWidget(createApp(authService: authService));
@@ -144,7 +146,7 @@ void main() {
   testWidgets('navigates between login and home when auth state changes', (
     tester,
   ) async {
-    final authService = _FakeAuthService();
+    final authService = FakeAuthService();
     addTearDown(authService.dispose);
 
     await tester.pumpWidget(createApp(authService: authService));
@@ -163,7 +165,7 @@ void main() {
   });
 
   testWidgets('stays on login when sign-in fails', (tester) async {
-    final authService = _FakeAuthService()
+    final authService = FakeAuthService()
       ..nextSignInError = const AuthFailure(
         kind: AuthFailureKind.sessionExchangeFailed,
         message: 'Could not finish signing in. Please try again.',
@@ -185,37 +187,6 @@ void main() {
     );
     expect(authService.isSignedIn, isFalse);
   });
-}
-
-class _FakeAuthService extends ChangeNotifier implements AuthService {
-  _FakeAuthService([this._signedIn = false]);
-
-  final List<SignInProvider> calls = [];
-  Future<void>? nextSignIn;
-  Object? nextSignInError;
-  bool _signedIn;
-
-  @override
-  bool get isSignedIn => _signedIn;
-
-  void setSignedIn(bool value) {
-    if (_signedIn == value) return;
-    _signedIn = value;
-    notifyListeners();
-  }
-
-  @override
-  Future<void> signIn(SignInProvider signInProvider) async {
-    calls.add(signInProvider);
-    final error = nextSignInError;
-    if (error != null) {
-      throw error;
-    }
-    final future = nextSignIn;
-    if (future != null) {
-      await future;
-    }
-  }
 }
 
 class _MemoryKeyValueStore implements KeyValueStore {

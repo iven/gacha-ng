@@ -24,9 +24,8 @@ final class OAuthCallbackCode extends OAuthCallbackResult {
 }
 
 final class OAuthCallbackError extends OAuthCallbackResult {
-  const OAuthCallbackError({required this.callbackUri, this.errorCode});
+  const OAuthCallbackError({this.errorCode});
 
-  final Uri callbackUri;
   final String? errorCode;
 }
 
@@ -44,17 +43,12 @@ class OAuthLoopbackFlow {
 
   static const _callbackPath = '/callback';
 
-  static const _callbackSuccessHtml =
-      '<!doctype html><html><head><meta charset="utf-8">'
-      '<title>Gacha</title></head><body>'
-      '<p>Sign in complete. You can close this window and return to Gacha.</p>'
-      '</body></html>';
-
-  static const _callbackErrorHtml =
-      '<!doctype html><html><head><meta charset="utf-8">'
-      '<title>Gacha</title></head><body>'
-      '<p>Sign in was not completed. You can close this window and return to '
-      'Gacha.</p></body></html>';
+  static String _callbackPage(String message) {
+    return '<!doctype html><html><head><meta charset="utf-8">'
+        '<title>Gacha</title></head><body>'
+        '<p>$message</p>'
+        '</body></html>';
+  }
 
   final OAuthBrowserLauncher _launcher;
   final Duration callbackTimeout;
@@ -74,18 +68,8 @@ class OAuthLoopbackFlow {
       path: _callbackPath,
     );
     final completer = Completer<OAuthCallbackResult>();
-    var completed = false;
 
     server.listen((request) async {
-      if (completed) {
-        await _respond(
-          request,
-          statusCode: HttpStatus.notFound,
-          body: 'Not found',
-          contentType: 'text/plain; charset=utf-8',
-        );
-        return;
-      }
       if (request.method != 'GET' || request.uri.path != _callbackPath) {
         await _respond(
           request,
@@ -109,18 +93,19 @@ class OAuthLoopbackFlow {
         return;
       }
 
-      completed = true;
       final OAuthCallbackResult result;
       final String body;
       if (errorCode != null) {
-        result = OAuthCallbackError(
-          callbackUri: request.uri,
-          errorCode: errorCode,
+        result = OAuthCallbackError(errorCode: errorCode);
+        body = _callbackPage(
+          'Sign in was not completed. You can close this window and return to '
+          'Gacha.',
         );
-        body = _callbackErrorHtml;
       } else {
         result = OAuthCallbackCode(code: code!, callbackUri: request.uri);
-        body = _callbackSuccessHtml;
+        body = _callbackPage(
+          'Sign in complete. You can close this window and return to Gacha.',
+        );
       }
       await _respond(
         request,

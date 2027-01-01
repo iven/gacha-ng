@@ -47,9 +47,6 @@ class SupabaseAuthService extends ChangeNotifier implements AuthService {
 
   @override
   Future<void> signIn(SignInProvider signInProvider) async {
-    if (_isSigningIn) {
-      return;
-    }
     _isSigningIn = true;
     try {
       final OAuthCallbackResult result;

@@ -6,9 +6,11 @@ import 'package:gacha/ui/features/login/views/login_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../fake_auth_service.dart';
+
 void main() {
   testWidgets('shows both sign-in buttons when signed out', (tester) async {
-    await tester.pumpWidget(_wrap(_FakeAuthService()));
+    await tester.pumpWidget(_wrap(FakeAuthService()));
 
     expect(find.text('Sign in to Gacha'), findsOneWidget);
     expect(find.text('Continue with Google'), findsOneWidget);
@@ -18,7 +20,7 @@ void main() {
   });
 
   testWidgets('calls signIn with the matching provider', (tester) async {
-    final auth = _FakeAuthService();
+    final auth = FakeAuthService();
     await tester.pumpWidget(_wrap(auth));
 
     await tester.tap(find.text('Continue with Google'));
@@ -34,7 +36,7 @@ void main() {
     tester,
   ) async {
     final gate = Completer<void>();
-    final auth = _FakeAuthService()..nextSignIn = gate.future;
+    final auth = FakeAuthService()..nextSignIn = gate.future;
     await tester.pumpWidget(_wrap(auth));
 
     await tester.tap(find.text('Continue with Google'));
@@ -73,7 +75,7 @@ void main() {
   });
 
   testWidgets('shows an AuthFailure message and allows retry', (tester) async {
-    final auth = _FakeAuthService()
+    final auth = FakeAuthService()
       ..nextSignInError = const AuthFailure(
         kind: AuthFailureKind.callbackTimeout,
         message: 'Sign in timed out. Please try again.',
@@ -108,7 +110,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final auth = _FakeAuthService()
+    final auth = FakeAuthService()
       ..nextSignInError = const AuthFailure(
         kind: AuthFailureKind.secureStorageFailed,
         message: 'Could not save your sign-in securely. Check secure storage and try again.',
@@ -134,27 +136,4 @@ Widget _wrap(AuthService authService) {
       child: const LoginView(),
     ),
   );
-}
-
-class _FakeAuthService extends ChangeNotifier implements AuthService {
-  final List<SignInProvider> calls = [];
-  Future<void>? nextSignIn;
-  Object? nextSignInError;
-  final bool _signedIn = false;
-
-  @override
-  bool get isSignedIn => _signedIn;
-
-  @override
-  Future<void> signIn(SignInProvider signInProvider) async {
-    calls.add(signInProvider);
-    final error = nextSignInError;
-    if (error != null) {
-      throw error;
-    }
-    final future = nextSignIn;
-    if (future != null) {
-      await future;
-    }
-  }
 }

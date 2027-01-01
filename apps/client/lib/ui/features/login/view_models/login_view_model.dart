@@ -9,14 +9,12 @@ class LoginViewModel extends ChangeNotifier {
   String? _errorMessage;
   bool _disposed = false;
 
-  bool get isSigningIn => _signingInProvider != null;
-
   SignInProvider? get signingInProvider => _signingInProvider;
 
   String? get errorMessage => _errorMessage;
 
   Future<void> signIn(SignInProvider provider) async {
-    if (_disposed || _signingInProvider != null) {
+    if (_disposed) {
       return;
     }
     _signingInProvider = provider;
