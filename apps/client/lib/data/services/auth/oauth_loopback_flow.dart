@@ -68,9 +68,12 @@ class OAuthLoopbackFlow {
       path: _callbackPath,
     );
     final completer = Completer<OAuthCallbackResult>();
+    var callbackAccepted = false;
 
     server.listen((request) async {
-      if (request.method != 'GET' || request.uri.path != _callbackPath) {
+      if (callbackAccepted ||
+          request.method != 'GET' ||
+          request.uri.path != _callbackPath) {
         await _respond(
           request,
           statusCode: HttpStatus.notFound,
@@ -93,6 +96,7 @@ class OAuthLoopbackFlow {
         return;
       }
 
+      callbackAccepted = true;
       final OAuthCallbackResult result;
       final String body;
       if (errorCode != null) {
@@ -113,9 +117,7 @@ class OAuthLoopbackFlow {
         body: body,
         contentType: 'text/html; charset=utf-8',
       );
-      if (!completer.isCompleted) {
-        completer.complete(result);
-      }
+      completer.complete(result);
     });
 
     try {

@@ -196,6 +196,32 @@ void main() {
     expect(result, isA<OAuthCallbackCode>());
     expect((result as OAuthCallbackCode).code, 'final-code');
   });
+
+  test('completes only once when a second valid callback arrives', () async {
+    http.Response? secondResponse;
+    final flow = OAuthLoopbackFlow(
+      launcher: (uri) async {
+        final redirectTo = Uri.parse(uri.queryParameters['redirect_to']!);
+        final first = await http.get(
+          redirectTo.replace(queryParameters: {'code': 'first-code'}),
+        );
+        expect(first.statusCode, 200);
+        secondResponse = await http.get(
+          redirectTo.replace(queryParameters: {'code': 'second-code'}),
+        );
+        return true;
+      },
+    );
+
+    final result = await flow.run(
+      buildAuthorizationUrl: (uri) async =>
+          'https://auth.example.test/authorize?redirect_to=${Uri.encodeQueryComponent(uri.toString())}',
+    );
+
+    expect(result, isA<OAuthCallbackCode>());
+    expect((result as OAuthCallbackCode).code, 'first-code');
+    expect(secondResponse!.statusCode, 404);
+  });
 }
 
 Future<void> _expectPortReleased(int port) async {
