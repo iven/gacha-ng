@@ -8,9 +8,10 @@ import 'package:window_manager/window_manager.dart';
 import 'hover_trigger.dart';
 import 'surface_geometry.dart';
 import 'window_bounds.dart';
+import 'window_event.dart';
 import 'window_input_region.dart';
+import 'window_lifecycle.dart';
 import 'window_shadow.dart';
-import 'window_transition.dart';
 
 // Linux maps the window before Flutter paints its first frame, so GTK's black
 // surface shows through until the user first interacts with the notch. Windows
@@ -18,20 +19,18 @@ import 'window_transition.dart';
 // pass-through instead.
 const double _initialOpacity = 1 / 255;
 
-enum _WindowState { collapsed, expanded }
-
 class QuakyWindowHost {
   factory QuakyWindowHost() => _instance;
 
   QuakyWindowHost._() {
-    _transition.animation.addListener(_handleAnimationChanged);
+    _lifecycle.animation.addListener(_handleAnimationChanged);
     _pinned.addListener(_handlePinnedChanged);
   }
 
   static final QuakyWindowHost _instance = QuakyWindowHost._();
 
-  late final WindowTransition _transition = WindowTransition(
-    onCompleted: _handleTransitionCompleted,
+  late final WindowLifecycle _lifecycle = WindowLifecycle(
+    onExpandCompleted: _handleTransitionCompleted,
   );
 
   late Window _window;
@@ -47,20 +46,27 @@ class QuakyWindowHost {
   final ValueNotifier<bool> _keepCollapsed = ValueNotifier(false);
 
   late final HoverTrigger _hoverTrigger = HoverTrigger(
-    onHover: expand,
+    onHover: () => _requestExpand(QuakyTransitionReason.pointer),
     onLeave: _handleLeave,
     onHoveringChanged: _handleHoveringChanged,
     isInside: (position) => _inputRegion?.contains(position) ?? true,
     onPointer: (position) => _inputRegion?.updatePointer(position) ?? true,
   );
 
-  _WindowState _state = _WindowState.collapsed;
   bool _initialized = false;
   bool _focusWhenTransitionCompletes = false;
 
   static bool get isSupported => Platform.isLinux || Platform.isWindows;
 
-  Animation<double> get animation => _transition.animation;
+  Animation<double> get animation => _lifecycle.animation;
+
+  void addListener(QuakyWindowEventListener listener) {
+    _lifecycle.addListener(listener);
+  }
+
+  void removeListener(QuakyWindowEventListener listener) {
+    _lifecycle.removeListener(listener);
+  }
 
   ValueListenable<NotchShadowStyle> get shadowStyle => _shadowStyle;
 
@@ -76,10 +82,14 @@ class QuakyWindowHost {
   SurfaceGeometry get geometry => _geometry;
 
   void expand({bool takeFocus = true}) {
+    _requestExpand(QuakyTransitionReason.api, takeFocus: takeFocus);
+  }
+
+  void _requestExpand(QuakyTransitionReason reason, {bool takeFocus = true}) {
     if (_keepCollapsed.value) return;
-    if (_state == _WindowState.expanded) {
+    if (_lifecycle.isExpanded) {
       if (!takeFocus) return;
-      if (_transition.animation.isCompleted) {
+      if (_lifecycle.animation.isCompleted) {
         _window.focus();
       } else {
         _focusWhenTransitionCompletes = true;
@@ -87,21 +97,21 @@ class QuakyWindowHost {
       return;
     }
     _focusWhenTransitionCompletes = takeFocus;
-    _switchTo(_WindowState.expanded);
+    _switchTo(true, reason);
   }
 
   void collapse() {
     _pinned.value = false;
-    _collapseWindow();
+    _collapseWindow(QuakyTransitionReason.api);
   }
 
   void setKeepCollapsed(bool value) {
     if (_keepCollapsed.value == value) return;
     _keepCollapsed.value = value;
     if (value) {
-      _collapseWindow();
+      _collapseWindow(QuakyTransitionReason.stateChange);
     } else if (_pinned.value || _hoverTrigger.isHovering) {
-      expand();
+      _requestExpand(QuakyTransitionReason.stateChange);
     }
   }
 
@@ -116,11 +126,12 @@ class QuakyWindowHost {
     }
   }
 
-  void _collapseWindow() => _switchTo(_WindowState.collapsed);
+  void _collapseWindow(QuakyTransitionReason reason) =>
+      _switchTo(false, reason);
 
   void pin() {
     _pinned.value = true;
-    expand();
+    _requestExpand(QuakyTransitionReason.stateChange);
   }
 
   void unpin() {
@@ -140,7 +151,7 @@ class QuakyWindowHost {
 
   void _handleLeave() {
     if (_pinned.value) return;
-    collapse();
+    _collapseWindow(QuakyTransitionReason.autoCollapse);
   }
 
   void _handlePinnedChanged() {
@@ -154,7 +165,7 @@ class QuakyWindowHost {
   }
 
   void _handleAnimationChanged() {
-    final progress = _transition.animation.value;
+    final progress = _lifecycle.animation.value;
     _inputRegion?.updateProgress(progress);
     _windowShadow?.updateProgress(progress);
   }
@@ -168,18 +179,18 @@ class QuakyWindowHost {
       _window.opacity = 1;
     }
     _windowShadow?.setHovering(hovering);
-    if (hovering && _state == _WindowState.expanded) {
+    if (hovering && _lifecycle.isExpanded) {
       expand();
     }
   }
 
-  void _switchTo(_WindowState target) {
+  void _switchTo(bool expanded, QuakyTransitionReason reason) {
     if (!isSupported) {
       throw UnsupportedError(
         'QuakyWindowHost is supported only on Linux and Windows.',
       );
     }
-    if (_initialized && _state == target) {
+    if (_initialized && _lifecycle.isExpanded == expanded) {
       return;
     }
 
@@ -221,37 +232,33 @@ class QuakyWindowHost {
       }
     }
 
-    if (target == _WindowState.expanded) {
-      _expand();
+    if (expanded) {
+      _expand(reason);
     } else {
-      _collapse();
+      _collapse(reason);
     }
   }
 
-  void _expand() {
+  void _expand(QuakyTransitionReason reason) {
     _window.isNonActivating = false;
     _window.isAlwaysOnTop = true;
 
     _hoverTrigger.watchLeave();
-    _state = _WindowState.expanded;
     _initialized = true;
-    _transition.expand();
+    _lifecycle.expand(reason);
   }
 
-  void _collapse() {
+  void _collapse(QuakyTransitionReason reason) {
     _focusWhenTransitionCompletes = false;
     if (_window.isFocused) {
       _window.blur();
     }
     _window.isNonActivating = true;
-    if (_initialized) {
-      _transition.collapse();
-    }
     _window.isAlwaysOnTop = true;
 
     _hoverTrigger.watchHover();
-    _state = _WindowState.collapsed;
     _initialized = true;
+    _lifecycle.collapse(reason);
   }
 
   void _initializeWindow(Rect bounds) {

@@ -8,7 +8,7 @@ const Curve _collapseCurve = Curves.easeOutCubic;
 
 /// Animates the expand and collapse transition.
 class WindowTransition {
-  WindowTransition({required this.onCompleted}) {
+  WindowTransition({required this.onCompleted, required this.onDismissed}) {
     _controller = AnimationController(
       vsync: const HostTickerProvider(),
       duration: _duration,
@@ -21,21 +21,32 @@ class WindowTransition {
   }
 
   final VoidCallback onCompleted;
+  final VoidCallback onDismissed;
 
   late final AnimationController _controller;
   late final CurvedAnimation animation;
 
   void expand() {
+    if (_controller.isCompleted) {
+      onCompleted();
+      return;
+    }
     _controller.forward();
   }
 
   void collapse() {
+    if (_controller.isDismissed) {
+      onDismissed();
+      return;
+    }
     _controller.reverse();
   }
 
   void _handleStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed) {
       onCompleted();
+    } else if (status == AnimationStatus.dismissed) {
+      onDismissed();
     }
   }
 }
