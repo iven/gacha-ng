@@ -9,9 +9,20 @@ StreamSubscription<LogRecord>? _subscription;
 void configureAppLogging({bool debugMode = kDebugMode}) {
   _subscription?.cancel();
   Logger.root.level = debugMode ? Level.ALL : Level.WARNING;
-  _subscription = Logger.root.onRecord.listen(
-    debugMode ? _writeToDeveloperLog : _writeToDebugPrint,
-  );
+  _subscription = Logger.root.onRecord.listen((record) {
+    if (!_shouldOutput(record)) return;
+    if (debugMode) {
+      _writeToDeveloperLog(record);
+    } else {
+      _writeToDebugPrint(record);
+    }
+  });
+}
+
+bool _shouldOutput(LogRecord record) {
+  final name = record.loggerName;
+  if (name != 'supabase' && !name.startsWith('supabase.')) return true;
+  return record.level >= Level.WARNING;
 }
 
 void _writeToDeveloperLog(LogRecord record) {
