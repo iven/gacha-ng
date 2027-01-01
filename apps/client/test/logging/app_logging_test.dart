@@ -149,4 +149,34 @@ void main() {
     expect(Logger.root.level, Level.ALL);
     expect(outputs, isEmpty);
   });
+
+  test('drops supabase logs below warning while keeping other loggers', () {
+    preserveLoggingState();
+    final outputs = captureDebugPrint();
+    configureAppLogging(debugMode: false);
+    Logger.root.level = Level.ALL;
+
+    Logger('supabase').fine('sdk fine');
+    Logger('supabase.auth').finest(
+      'Saving session: Session(accessToken: secret-access-token, '
+      'refreshToken: secret-refresh-token)',
+    );
+    Logger('supabase.auth').info('sdk info');
+    Logger('supabase.auth').warning('sdk warning');
+    Logger('supabase.other').severe('sdk severe');
+    AppLogger('AppLogger').info('app info');
+    AppLogger('supabaseish').info('app info with similar name');
+
+    expect(outputs, hasLength(4));
+    expect(outputs[0], contains('supabase.auth: sdk warning'));
+    expect(outputs[1], contains('supabase.other: sdk severe'));
+    expect(outputs[2], contains('AppLogger: app info'));
+    expect(outputs[3], contains('supabaseish: app info with similar name'));
+    final combined = outputs.join('\n');
+    expect(combined, isNot(contains('Saving session')));
+    expect(combined, isNot(contains('sdk fine')));
+    expect(combined, isNot(contains('sdk info')));
+    expect(combined, isNot(contains('secret-access-token')));
+    expect(combined, isNot(contains('secret-refresh-token')));
+  });
 }

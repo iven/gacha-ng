@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:gacha/data/services/auth/auth_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:quaky/quaky.dart';
@@ -36,6 +38,10 @@ class _HomeViewState extends State<HomeView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text('Gacha'),
+            TextButton(
+              onPressed: () => unawaited(context.read<AuthService>().signOut()),
+              child: const Text('Sign out'),
+            ),
             if (windowHost != null) ...[
               ValueListenableBuilder<bool>(
                 valueListenable: windowHost.pinned,

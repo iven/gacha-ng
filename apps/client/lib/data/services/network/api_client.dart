@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'api_exception.dart';
 import 'api_response_decoder.dart';
+import 'network_timeouts.dart';
 import 'request_cancellation.dart';
 
 class ApiClient {
@@ -16,7 +17,7 @@ class ApiClient {
   }) : _baseUrl = _normalizeBaseUrl(baseUrl),
        _client = httpClient ?? http.Client();
 
-  static const defaultTimeout = Duration(seconds: 15);
+  static const defaultTimeout = defaultNetworkTimeout;
 
   final Duration timeout;
   final String _baseUrl;
