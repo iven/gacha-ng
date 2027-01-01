@@ -27,7 +27,7 @@ Future<void> _build() async {
   }
   outputDir.createSync(recursive: true);
 
-  final defines = _readDartDefines(File('${projectDir.path}/config/prod.json'));
+  final defines = _readDartDefines(File('${projectDir.path}/config/dev.json'));
   final assembleStartedAt = DateTime.now();
   // `flutter assemble` decodes each --dart-define value from base64
   // (decodeDartDefines); its --help shows `<foo=bar>`, which does not match

@@ -36,7 +36,7 @@ check-quaky:
 build-client-windows-debug:
 	$(MAKE) prime-hooks-cache
 	flutter pub get --enforce-lockfile
-	cd apps/client && flutter build windows --debug --dart-define-from-file=config/prod.json
+	cd apps/client && flutter build windows --debug --dart-define-from-file=config/dev.json
 
 build-client-windows-kernel:
 	$(MAKE) prime-hooks-cache
